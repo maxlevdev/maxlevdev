@@ -1,36 +1,43 @@
-# maxlevdev — Engineering Portfolio & C++ Handbook
+# maxlevdev
 
-A static, privacy-conscious engineering portfolio with a standalone C++ Standard Library handbook.
+**Engineering through understanding, implementation, and verification.**
 
-## Run locally (Termux / Linux)
+소프트웨어가 어떻게 동작하는지 원리부터 살펴보고, 구조를 설계해 직접 구현하며, 테스트와 근거를 바탕으로 개선하는 과정을 기록합니다.
 
-```sh
-python3 -m http.server 8878 --bind 127.0.0.1
-```
+[**Portfolio**](https://maxlevdev.github.io/maxlevdev/) · [**C++ Standard Library Handbook**](https://maxlevdev.github.io/maxlevdev/handbook/) · [**Source Repository**](https://github.com/maxlevdev/maxlevdev)
 
-Open `http://127.0.0.1:8878/` on the same device.
+## Exploring
 
-## Structure
+| Area | Topics |
+|---|---|
+| **Systems Programming** | C/C++, memory, data structures, execution models |
+| **Concurrency** | threads, atomics, synchronization, scheduling |
+| **Networking & I/O** | TCP/IP, sockets, event-driven I/O, asynchronous processing |
+| **Numerical Modeling** | differential equations, numerical methods, simulation |
 
-- `index.html`, `styles.css`, `script.js` — portfolio landing page
-- `assets/mark.svg` — local favicon
-- `handbook/index.html` — C++ Standard Library handbook
-- `handbook/handbook.css` — responsive documentation and slide-in contents drawer
-- `handbook/handbook.js` — chapter search, navigation, and accessible drawer controls
+These are areas of ongoing study and implementation—not a claim of mastery.
 
-## Handbook coverage
+## Featured
 
-STL architecture, containers, iterator categories, algorithms, container adaptors, C++20 Ranges and Views, complexity, iterator invalidation, and practical patterns.
+### [Engineering Portfolio](https://maxlevdev.github.io/maxlevdev/)
+An overview of technical interests, engineering approach, and the principles used to examine and build software systems.
 
-## Public identity and privacy
+### [C++ Standard Library Handbook](https://maxlevdev.github.io/maxlevdev/handbook/)
+A practical reference to the C++ Standard Library, covering containers, iterators, algorithms, container adaptors, C++20 Ranges, complexity, and iterator invalidation.
 
-- `maxlevdev` is the only public-facing identity/brand used by this site.
-- No real name, school, student number, age, contact details, address, coordinates, or personal project paths.
-- No analytics, tracking pixels, external fonts, third-party scripts, remote assets, or location APIs.
-- No cookies or local storage. Page scripts do not send network requests.
-- All site assets are served locally.
-- Review commit metadata and repository history before publishing changes. Removing information from the current files does not erase it from earlier public commits, forks, caches, or archives.
+## Approach
 
-## Publishing
+`Define` → `Model` → `Implement` → `Verify`
 
-The source repository is `maxlevdev/maxlevdev`. Local changes are not published automatically; review them before pushing to the public `main` branch.
+Break a problem into clear requirements, design a model that can be tested, implement it in manageable parts, and evaluate the result with tests or measurements.
+
+## Principles
+
+- **Accuracy:** distinguish verified behavior from assumptions.
+- **Reproducibility:** document relevant conditions and methods.
+- **Clarity:** prefer understandable designs and explainable decisions.
+- **Iteration:** improve based on tests, measurements, and review.
+
+---
+
+*An independent engineering workspace for software systems, networking, and computation.*
