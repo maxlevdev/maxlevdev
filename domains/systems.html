@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f3f1eb">
+  <meta name="description" content="시스템 프로그래밍 — 소프트웨어가 메모리와 명령어, 실행 환경 위에서 어떻게 동작하는지 이해하고 구현합니다.">
+  <title>Systems Programming — maxlevdev</title>
+  <link rel="icon" href="../assets/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../styles.css">
+  <link rel="stylesheet" href="domain.css">
+</head>
+<body class="domain-page">
+  <a class="skip-link" href="#main">본문으로 건너뛰기</a>
+  <header class="site-header">
+    <a class="wordmark" href="../index.html"><span class="wordmark-mark">E.</span><span>MAXLEVDEV<br>ENGINEERING</span></a>
+    <nav class="main-nav" aria-label="페이지 메뉴"><a href="../index.html#domains">Domains</a><a href="../handbook/index.html">Handbook ↗</a></nav>
+    <a class="domain-back" href="../index.html#domains">← 전체 분야</a>
+  </header>
+  <main id="main" class="domain-detail section-wrap">
+    <p class="domain-breadcrumb"><a href="../index.html">HOME</a> / DOMAINS / 01</p>
+    <p class="domain-eyebrow">MEMORY · RUNTIME · ARCHITECTURE</p>
+    <p class="domain-index">01 <span>/ 04</span></p>
+    <h1>Systems Programming</h1>
+    <p class="domain-korean">시스템 프로그래밍</p>
+    <p class="domain-lead">소프트웨어가 메모리와 명령어, 실행 환경 위에서 어떻게 동작하는지 이해하고 구현합니다.</p>
+    <div class="domain-rule"><span>TECHNICAL SCOPE</span><span>MAXLEVDEV / ENGINEERING</span></div>
+    <section class="detail-section">
+      <p class="section-index">01 / FOCUS</p><h2>탐구 범위</h2>
+      <ol class="detail-list"><li>메모리 모델과 객체 수명</li><li>동적 메모리 할당과 소유권</li><li>자료구조와 메모리 지역성</li><li>컴파일·어셈블·링크 과정</li><li>ABI와 운영체제 인터페이스</li></ol>
+    </section>
+    <section class="detail-section detail-dark">
+      <p class="section-index">02 / QUESTIONS</p><h2>Engineering Questions</h2>
+      <ul class="detail-list"><li>객체는 언제 생성되고 소멸하는가?</li><li>추상화는 런타임 비용에 어떤 영향을 주는가?</li><li>메모리 배치가 캐시 효율에 미치는 영향은?</li></ul>
+    </section>
+    <section class="detail-section">
+      <p class="section-index">03 / CONCEPTS</p><h2>핵심 개념</h2>
+      <div class="detail-tags"><span>RAII / Ownership</span><span>Stack & Heap</span><span>Object Lifetime</span><span>ABI / Linker</span><span>Cache Locality</span></div>
+    </section>
+    <section class="detail-section example-section">
+      <p class="section-index">04 / IMPLEMENTATION NOTE</p><h2>구현 관점</h2>
+      <p>개념을 실제 코드와 실험으로 연결할 때는 입력 조건, 자원 수명, 오류 상황을 먼저 정의합니다. 성능을 주장하기 전에는 측정 환경과 비교 기준을 기록하고, 결과를 재현할 수 있도록 테스트를 함께 관리합니다.</p>
+      <pre><code>std::vector<int> values;
+values.reserve(1024);
+values.emplace_back(42);</code></pre>
+    </section>
+    <nav class="detail-navigation" aria-label="다른 탐구 분야">
+      <a href="../index.html#domains"><span>PREVIOUS / BACK</span><strong>전체 분야</strong></a>
+      <a href="concurrency.html"><span>NEXT / CONTINUE</span><strong>02 Concurrency & Execution</strong></a>
+    </nav>
+  </main>
+  <footer class="site-footer"><div class="section-wrap footer-inner"><a class="wordmark footer-brand" href="../index.html"><span class="wordmark-mark">E.</span><span>MAXLEVDEV<br>ENGINEERING</span></a><p>Engineering through understanding, implementation, and verification.</p><span class="footer-note">DOMAIN 01 / 04<br>© 2026 MAXLEVDEV</span></div></footer>
+</body>
+</html>

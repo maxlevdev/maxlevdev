@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f3f1eb">
+  <meta name="description" content="동시성과 실행 모델 — 여러 실행 흐름이 동시에 진행될 때 데이터의 정확성과 진행 가능성을 보장하는 방법을 탐구합니다.">
+  <title>Concurrency & Execution — maxlevdev</title>
+  <link rel="icon" href="../assets/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../styles.css">
+  <link rel="stylesheet" href="domain.css">
+</head>
+<body class="domain-page">
+  <a class="skip-link" href="#main">본문으로 건너뛰기</a>
+  <header class="site-header">
+    <a class="wordmark" href="../index.html"><span class="wordmark-mark">E.</span><span>MAXLEVDEV<br>ENGINEERING</span></a>
+    <nav class="main-nav" aria-label="페이지 메뉴"><a href="../index.html#domains">Domains</a><a href="../handbook/index.html">Handbook ↗</a></nav>
+    <a class="domain-back" href="../index.html#domains">← 전체 분야</a>
+  </header>
+  <main id="main" class="domain-detail section-wrap">
+    <p class="domain-breadcrumb"><a href="../index.html">HOME</a> / DOMAINS / 02</p>
+    <p class="domain-eyebrow">THREADS · ATOMICS · SCHEDULING</p>
+    <p class="domain-index">02 <span>/ 04</span></p>
+    <h1>Concurrency & Execution</h1>
+    <p class="domain-korean">동시성과 실행 모델</p>
+    <p class="domain-lead">여러 실행 흐름이 동시에 진행될 때 데이터의 정확성과 진행 가능성을 보장하는 방법을 탐구합니다.</p>
+    <div class="domain-rule"><span>TECHNICAL SCOPE</span><span>MAXLEVDEV / ENGINEERING</span></div>
+    <section class="detail-section">
+      <p class="section-index">01 / FOCUS</p><h2>탐구 범위</h2>
+      <ol class="detail-list"><li>스레드와 태스크의 실행 모델</li><li>뮤텍스와 조건 변수 기반 동기화</li><li>원자 연산과 메모리 순서</li><li>스케줄링과 작업 큐</li><li>락프리 알고리즘의 진행 보장</li></ol>
+    </section>
+    <section class="detail-section detail-dark">
+      <p class="section-index">02 / QUESTIONS</p><h2>Engineering Questions</h2>
+      <ul class="detail-list"><li>두 스레드가 같은 상태에 접근해도 안전한가?</li><li>알고리즘에 필요한 메모리 순서는 무엇인가?</li><li>경쟁이 심해져도 작업이 진행된다는 보장이 있는가?</li></ul>
+    </section>
+    <section class="detail-section">
+      <p class="section-index">03 / CONCEPTS</p><h2>핵심 개념</h2>
+      <div class="detail-tags"><span>std::thread / jthread</span><span>std::atomic</span><span>Happens-before</span><span>Compare-and-swap</span><span>ABA Problem</span></div>
+    </section>
+    <section class="detail-section example-section">
+      <p class="section-index">04 / IMPLEMENTATION NOTE</p><h2>구현 관점</h2>
+      <p>개념을 실제 코드와 실험으로 연결할 때는 입력 조건, 자원 수명, 오류 상황을 먼저 정의합니다. 성능을 주장하기 전에는 측정 환경과 비교 기준을 기록하고, 결과를 재현할 수 있도록 테스트를 함께 관리합니다.</p>
+      <pre><code>std::atomic<unsigned> counter{0};
+counter.fetch_add(1, std::memory_order_relaxed);</code></pre>
+    </section>
+    <nav class="detail-navigation" aria-label="다른 탐구 분야">
+      <a href="systems.html"><span>PREVIOUS / BACK</span><strong>01 Systems Programming</strong></a>
+      <a href="networking.html"><span>NEXT / CONTINUE</span><strong>03 Networking & I/O</strong></a>
+    </nav>
+  </main>
+  <footer class="site-footer"><div class="section-wrap footer-inner"><a class="wordmark footer-brand" href="../index.html"><span class="wordmark-mark">E.</span><span>MAXLEVDEV<br>ENGINEERING</span></a><p>Engineering through understanding, implementation, and verification.</p><span class="footer-note">DOMAIN 02 / 04<br>© 2026 MAXLEVDEV</span></div></footer>
+</body>
+</html>
