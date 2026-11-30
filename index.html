@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f3f1eb">
+  <meta name="description" content="소프트웨어 시스템, 네트워크, 계산 모델링을 탐구하고 구현하는 기술 포트폴리오입니다.">
+  <title>maxlevdev — Engineering Notes</title>
+  <link rel="icon" href="assets/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="script.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">본문으로 건너뛰기</a>
+  <header class="site-header">
+    <a class="wordmark" href="#top" aria-label="처음으로"><span class="wordmark-mark">E.</span><span>MAXLEVDEV<br>ENGINEERING</span></a>
+    <nav class="main-nav" aria-label="주요 메뉴">
+      <a href="#approach">Approach</a><a href="#domains">Domains</a><a href="handbook/index.html">Handbook ↗</a><a href="#principles">Principles</a>
+    </nav>
+    <button class="language-toggle" type="button" aria-label="언어 전환" aria-pressed="false"><span class="lang-ko">KO</span><span class="toggle-line"></span><span class="lang-en">EN</span></button>
+  </header>
+
+  <main id="main">
+    <section class="hero section-wrap" id="top">
+      <div class="hero-kicker"><span class="status-dot"></span><span data-ko="기술을 이해하고, 구조로 구현합니다" data-en="Understanding technology. Building with structure.">기술을 이해하고, 구조로 구현합니다</span></div>
+      <div class="hero-grid">
+        <div class="hero-copy">
+          <p class="eyebrow" data-ko="SOFTWARE · SYSTEMS · COMPUTATION" data-en="SOFTWARE · SYSTEMS · COMPUTATION">SOFTWARE · SYSTEMS · COMPUTATION</p>
+          <h1 data-ko="복잡한 문제를<br><em>명확한 구조</em>로." data-en="Complex problems,<br><em>clear structures.</em>">복잡한 문제를<br><em>명확한 구조</em>로.</h1>
+          <p class="hero-description" data-ko="소프트웨어가 어떻게 동작하는지 원리부터 살펴보고, 작은 단위로 설계하고 검증합니다. 시스템 프로그래밍과 네트워크, 수치 모델링을 중심으로 기술의 기반을 탐구합니다." data-en="I explore how software works from first principles, then design and verify it in small, understandable parts. My focus is systems programming, networking, and numerical modeling.">소프트웨어가 어떻게 동작하는지 원리부터 살펴보고, 작은 단위로 설계하고 검증합니다. 시스템 프로그래밍과 네트워크, 수치 모델링을 중심으로 기술의 기반을 탐구합니다.</p>
+          <div class="hero-actions"><a class="button button-dark" href="#domains"><span data-ko="탐구 분야 보기" data-en="Explore domains">탐구 분야 보기</span><span aria-hidden="true">↘</span></a><a class="text-link" href="#approach"><span data-ko="작업 방식" data-en="How I work">작업 방식</span><span aria-hidden="true">↓</span></a><a class="button button-outline" href="handbook/index.html"><span data-ko="C++ STL 핸드북 열기" data-en="Open C++ STL Handbook">C++ STL 핸드북 열기</span><span aria-hidden="true">↗</span></a></div>
+        </div>
+        <div class="hero-art" aria-label="추상적인 시스템 구조 그래픽" role="img">
+          <div class="art-topline"><span>FIG. 01 / SYSTEMS</span><span>STRUCTURE STUDY</span></div>
+          <div class="orbit orbit-one"></div><div class="orbit orbit-two"></div><div class="orbit orbit-three"></div>
+          <div class="axis axis-x"></div><div class="axis axis-y"></div>
+          <div class="node node-a"><span>INPUT</span></div><div class="node node-b"><span>PROCESS</span></div><div class="node node-c"><span>OUTPUT</span></div>
+          <div class="art-center"><span class="center-cross">+</span><span class="center-label">MODEL<br>→ VERIFY</span></div>
+          <div class="art-bottom"><span>01 — 03</span><span>THINK IN SYSTEMS</span></div>
+        </div>
+      </div>
+      <div class="hero-footer"><span data-ko="관심의 중심" data-en="AREAS OF INTEREST">관심의 중심</span><div><span>LOW-LEVEL SOFTWARE</span><i></i><span>NETWORKING</span><i></i><span>NUMERICAL METHODS</span></div><span class="scroll-note">SCROLL TO EXPLORE ↓</span></div>
+    </section>
+
+    <section class="intro-band" id="approach">
+      <div class="section-wrap intro-grid">
+        <p class="section-index">01 / APPROACH</p>
+        <div><h2 data-ko="결과보다 먼저,<br><em>동작 원리</em>를 이해합니다." data-en="Before the result,<br>understand <em>the mechanism.</em>">결과보다 먼저,<br><em>동작 원리</em>를 이해합니다.</h2><p class="intro-text" data-ko="기능을 빠르게 붙이는 것보다 문제를 정확히 정의하는 일을 중요하게 생각합니다. 자료구조와 실행 흐름, 메모리와 입출력처럼 눈에 잘 보이지 않는 기반을 이해하고, 측정 가능한 근거로 구현을 다듬습니다." data-en="I value defining the problem correctly before adding features. By understanding the foundations—data structures, execution flow, memory, and I/O—I refine implementations using measurable evidence.">기능을 빠르게 붙이는 것보다 문제를 정확히 정의하는 일을 중요하게 생각합니다. 자료구조와 실행 흐름, 메모리와 입출력처럼 눈에 잘 보이지 않는 기반을 이해하고, 측정 가능한 근거로 구현을 다듬습니다.</p></div>
+      </div>
+    </section>
+
+    <section class="domains section-wrap" id="domains">
+      <div class="section-heading"><div><p class="section-index">02 / DOMAINS</p><h2 data-ko="탐구하는 기술 영역" data-en="Technical domains">탐구하는 기술 영역</h2></div><p data-ko="서로 연결된 기반 기술을<br>하나의 시스템 관점에서 살펴봅니다." data-en="Connected foundations,<br>viewed as one system.">서로 연결된 기반 기술을<br>하나의 시스템 관점에서 살펴봅니다.</p></div>
+      <div class="domain-list">
+        <article class="domain-row"><div class="domain-number">01</div><div class="domain-main"><h3>Systems Programming</h3><p data-ko="C와 C++ 기반의 저수준 동작, 메모리 관리, 자료구조와 실행 모델을 이해하고 구현합니다." data-en="Exploring low-level behavior, memory management, data structures, and execution models with C and C++.">C와 C++ 기반의 저수준 동작, 메모리 관리, 자료구조와 실행 모델을 이해하고 구현합니다.</p><div class="tag-list"><span>C / C++</span><span>Memory</span><span>Data Structures</span><span>Runtime</span></div></div><div class="domain-symbol symbol-stack" aria-hidden="true"><i></i><i></i><i></i></div></article>
+        <article class="domain-row"><div class="domain-number">02</div><div class="domain-main"><h3>Concurrency & Execution</h3><p data-ko="스레드와 원자 연산, 동기화, 스케줄링을 통해 동시성 시스템의 정확성과 성능을 살펴봅니다." data-en="Studying correctness and performance in concurrent systems through threads, atomics, synchronization, and scheduling.">스레드와 원자 연산, 동기화, 스케줄링을 통해 동시성 시스템의 정확성과 성능을 살펴봅니다.</p><div class="tag-list"><span>std::atomic</span><span>Threading</span><span>Scheduling</span><span>Lock-free Concepts</span></div></div><div class="domain-symbol symbol-pulse" aria-hidden="true"><svg viewBox="0 0 100 54"><path d="M2 28H23L33 10L47 44L59 19L68 28H98"/></svg></div></article>
+        <article class="domain-row"><div class="domain-number">03</div><div class="domain-main"><h3>Networking & I/O</h3><p data-ko="네트워크 계층과 소켓 통신, 이벤트 기반 입출력의 흐름을 분석하고 실험합니다." data-en="Analyzing and experimenting with network layers, socket communication, and event-driven I/O.">네트워크 계층과 소켓 통신, 이벤트 기반 입출력의 흐름을 분석하고 실험합니다.</p><div class="tag-list"><span>TCP / IP</span><span>Socket API</span><span>epoll Concepts</span><span>Async I/O</span></div></div><div class="domain-symbol symbol-network" aria-hidden="true"><i></i><i></i><i></i><i></i><b></b></div></article>
+        <article class="domain-row"><div class="domain-number">04</div><div class="domain-main"><h3>Numerical Modeling</h3><p data-ko="미분방정식과 수치해석을 바탕으로 물리적 시스템을 모델링하고 계산 결과와 오차를 분석합니다." data-en="Modeling physical systems with differential equations and numerical methods, then analyzing results and error.">미분방정식과 수치해석을 바탕으로 물리적 시스템을 모델링하고 계산 결과와 오차를 분석합니다.</p><div class="tag-list"><span>Numerical Methods</span><span>ODE</span><span>RK4</span><span>Simulation</span></div></div><div class="domain-symbol symbol-grid" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></article>
+      </div>
+    </section>
+
+    <section class="method-band">
+      <div class="section-wrap method-inner"><p class="section-index">03 / WORKFLOW</p><div class="method-heading"><h2 data-ko="생각을 구현으로<br>옮기는 과정" data-en="From a question<br>to a working model">생각을 구현으로<br>옮기는 과정</h2><p data-ko="작업의 각 단계는 다음 단계의 근거가 됩니다." data-en="Each step provides evidence for the next.">작업의 각 단계는 다음 단계의 근거가 됩니다.</p></div><div class="workflow"><article><span>01</span><h3 data-ko="정의" data-en="Define">정의</h3><p data-ko="문제와 요구사항, 제약 조건을 분리해 명확히 합니다." data-en="Clarify the problem, requirements, and constraints.">문제와 요구사항, 제약 조건을 분리해 명확히 합니다.</p></article><article><span>02</span><h3 data-ko="모델링" data-en="Model">모델링</h3><p data-ko="구조와 데이터 흐름을 설계하고 검증 가능한 가설을 세웁니다." data-en="Design structure and data flow; form testable hypotheses.">구조와 데이터 흐름을 설계하고 검증 가능한 가설을 세웁니다.</p></article><article><span>03</span><h3 data-ko="구현" data-en="Implement">구현</h3><p data-ko="작은 단위로 구현하며 동작과 성능을 관찰합니다." data-en="Implement in small units and observe behavior and performance.">작은 단위로 구현하며 동작과 성능을 관찰합니다.</p></article><article><span>04</span><h3 data-ko="검증" data-en="Verify">검증</h3><p data-ko="테스트와 측정 결과를 바탕으로 오류와 한계를 기록합니다." data-en="Use tests and measurements to document errors and limitations.">테스트와 측정 결과를 바탕으로 오류와 한계를 기록합니다.</p></article></div></div>
+    </section>
+
+    <section class="principles section-wrap" id="principles"><div class="principles-top"><p class="section-index">04 / PRINCIPLES</p><h2 data-ko="좋은 구현은<br><em>설명할 수 있어야</em> 합니다." data-en="Good engineering<br>should be <em>explainable.</em>">좋은 구현은<br><em>설명할 수 있어야</em> 합니다.</h2></div><div class="principle-cards"><article><span> A / </span><h3 data-ko="정확한 표현" data-en="Precision">정확한 표현</h3><p data-ko="실제로 구현하고 확인한 범위만 명확하게 설명합니다." data-en="Describe only what has actually been implemented and verified.">실제로 구현하고 확인한 범위만 명확하게 설명합니다.</p></article><article><span> B / </span><h3 data-ko="재현 가능한 과정" data-en="Reproducibility">재현 가능한 과정</h3><p data-ko="결과뿐 아니라 과정과 조건을 함께 기록합니다." data-en="Record the process and conditions alongside the result.">결과뿐 아니라 과정과 조건을 함께 기록합니다.</p></article><article><span> C / </span><h3 data-ko="근거 중심 개선" data-en="Evidence-led iteration">근거 중심 개선</h3><p data-ko="측정과 테스트를 통해 병목과 오류를 찾아 개선합니다." data-en="Find bottlenecks and errors through measurement and testing.">측정과 테스트를 통해 병목과 오류를 찾아 개선합니다.</p></article></div></section>
+  </main>
+
+  <footer class="site-footer"><div class="section-wrap footer-inner"><a class="wordmark footer-brand" href="#top"><span class="wordmark-mark">E.</span><span>MAXLEVDEV<br>ENGINEERING</span></a><p data-ko="기술의 원리를 탐구하고, 검증 가능한 형태로 구현합니다." data-en="Exploring the principles of technology and building verifiable systems.">기술의 원리를 탐구하고, 검증 가능한 형태로 구현합니다.</p><span class="footer-note">INDEPENDENT TECHNICAL PORTFOLIO<br>© <span id="year">2026</span></span></div></footer>
+</body>
+</html>

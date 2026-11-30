@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f3f1eb">
+  <meta name="description" content="C++ 표준 라이브러리의 컨테이너, 반복자, 알고리즘, 범위, 복잡도와 사용 원리를 정리한 기술 핸드북.">
+  <title>C++ Standard Library Handbook</title>
+  <link rel="icon" href="../assets/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="handbook.css">
+  <script defer src="handbook.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#content">본문으로 건너뛰기</a>
+  <header class="topbar">
+    <a class="brand" href="../index.html"><span class="brand-mark">E.</span><span>MAXLEVDEV<br>ENGINEERING</span></a>
+    <button class="menu-toggle" id="menuToggle" type="button" aria-label="목차 열기" aria-controls="sidebar" aria-expanded="false"><span class="menu-icon" aria-hidden="true"><i></i><i></i><i></i></span><span class="menu-label">목차</span></button>
+    <div class="topbar-center"><span class="overline">TECHNICAL REFERENCE / C++</span><strong>Standard Library Handbook</strong></div>
+    <a class="back-link" href="../index.html">Portfolio <span aria-hidden="true">↗</span></a>
+  </header>
+  <div class="layout">
+    <div class="drawer-backdrop" id="drawerBackdrop" hidden></div>
+    <aside class="sidebar" id="sidebar" aria-label="핸드북 목차" aria-hidden="true" inert>
+      <div class="drawer-heading"><div class="side-label">CONTENTS <span>00—09</span></div><button class="drawer-close" id="drawerClose" type="button" aria-label="목차 닫기">×</button></div>
+      <label class="search-wrap"><span aria-hidden="true">⌕</span><input id="search" type="search" placeholder="문서 검색..." autocomplete="off" aria-label="문서 검색"><kbd>/</kbd></label>
+      <nav id="toc">
+        <a class="toc-link active" href="#start"><span>00</span> 시작하기</a>
+        <a class="toc-link" href="#overview"><span>01</span> STL의 구조</a>
+        <a class="toc-link" href="#containers"><span>02</span> 컨테이너</a>
+        <a class="toc-link" href="#iterators"><span>03</span> 반복자</a>
+        <a class="toc-link" href="#algorithms"><span>04</span> 알고리즘</a>
+        <a class="toc-link" href="#adaptors"><span>05</span> 컨테이너 어댑터</a>
+        <a class="toc-link" href="#ranges"><span>06</span> Ranges와 View</a>
+        <a class="toc-link" href="#complexity"><span>07</span> 복잡도와 선택</a>
+        <a class="toc-link" href="#safety"><span>08</span> 무효화와 안전성</a>
+        <a class="toc-link" href="#practice"><span>09</span> 실전 패턴</a>
+      </nav>
+      <div class="sidebar-note"><span class="note-dot"></span><span>REFERENCE EDITION<br>C++20 / C++23 중심</span></div>
+    </aside>
+    <main id="content" class="content">
+      <section class="doc-hero searchable" id="start">
+        <div class="breadcrumb">HANDBOOK <span>/</span> C++ STANDARD LIBRARY</div>
+        <p class="eyebrow">A PRACTICAL REFERENCE</p>
+        <h1>C++ Standard<br><em>Library</em> Handbook.</h1>
+        <p class="lead">표준 라이브러리를 단순한 함수 모음이 아니라, 자료구조·반복자·알고리즘·추상화가 연결된 하나의 설계 체계로 이해하기 위한 기술 문서입니다.</p>
+        <div class="hero-meta"><span>LANGUAGE <b>C++20 / C++23</b></span><span>FORMAT <b>Concept → Behavior → Example</b></span><span>FOCUS <b>Correctness & Complexity</b></span></div>
+        <div class="callout"><strong>읽는 방법</strong><p>각 장은 개념, 선택 기준, 코드 예제 순서로 구성됩니다. 예제는 필요한 헤더와 전제 조건을 함께 확인하고, 복잡도와 무효화 규칙은 사용하는 컨테이너의 표준 명세를 기준으로 판단하세요.</p></div>
+        <a class="portfolio-cta" href="../index.html"><span>MAXLEVDEV ENGINEERING</span><strong>포트폴리오로 돌아가기</strong><span aria-hidden="true">↗</span></a>
+      </section>
+
+      <section class="chapter searchable" id="overview">
+        <div class="chapter-head"><span class="chapter-no">01</span><div><p class="eyebrow">FOUNDATION</p><h2>STL의 구조</h2><p class="chapter-lead">표준 라이브러리의 핵심은 데이터 표현과 데이터 처리의 분리입니다.</p></div></div>
+        <p>흔히 STL(Standard Template Library)이라고 부르는 구성은 현대 C++ 표준 라이브러리의 일부로 자리 잡았습니다. 실무에서는 STL이라는 말을 컨테이너, 반복자, 알고리즘 중심의 라이브러리 영역을 가리키는 관용적 표현으로 사용합니다.</p>
+        <div class="concept-grid"><article><span>01 / DATA</span><h3>Containers</h3><p>원소를 저장하고 소유합니다. 예: <code>vector</code>, <code>map</code>, <code>unordered_map</code>.</p></article><article><span>02 / ACCESS</span><h3>Iterators</h3><p>컨테이너의 원소 구간을 순회하고 알고리즘에 연결하는 추상화입니다.</p></article><article><span>03 / OPERATIONS</span><h3>Algorithms</h3><p>반복자 구간에 정렬, 탐색, 변환, 집계 등의 연산을 적용합니다.</p></article><article><span>04 / ABSTRACTION</span><h3>Callable & Concepts</h3><p>함수 객체, 람다, 제약 조건으로 연산의 동작과 요구사항을 표현합니다.</p></article></div>
+        <h3>분리의 의미</h3><p>정렬 알고리즘은 <code>std::sort</code>처럼 컨테이너 자체의 멤버가 아닙니다. 임의 접근 반복자를 제공하는 여러 자료구조에 같은 알고리즘을 적용할 수 있습니다. 반대로 모든 컨테이너가 모든 알고리즘을 지원하는 것은 아닙니다.</p>
+        <div class="code-card"><div class="code-head"><span>구성 요소의 연결</span><span>C++20</span></div><pre><code>#include &lt;algorithm&gt;
+#include &lt;vector&gt;
+
+int main() {
+    std::vector&lt;int&gt; values{8, 2, 5, 1};
+
+    // vector가 데이터와 반복자를 제공
+    // sort가 반복자 구간을 처리
+    std::sort(values.begin(), values.end());
+}</code></pre></div>
+        <div class="note"><strong>핵심</strong> 컨테이너는 저장과 수명, 반복자는 접근 방식, 알고리즘은 처리 절차를 담당합니다.</div>
+      </section>
+
+      <section class="chapter searchable" id="containers">
+        <div class="chapter-head"><span class="chapter-no">02</span><div><p class="eyebrow">DATA STRUCTURES</p><h2>컨테이너</h2><p class="chapter-lead">접근 패턴, 삽입·삭제 위치, 메모리 특성을 기준으로 선택합니다.</p></div></div>
+        <h3>Sequence containers</h3>
+        <p>원소의 순서가 중요할 때 사용합니다. <code>vector</code>는 연속 메모리와 빠른 임의 접근이 필요한 일반적인 기본 선택입니다. <code>deque</code>는 양 끝 삽입·삭제에 유리하며, <code>list</code>는 반복자를 보유한 위치에서의 삽입·삭제가 필요할 때 고려합니다.</p>
+        <div class="table-wrap"><table><thead><tr><th>컨테이너</th><th>대표 특성</th><th>주요 복잡도</th><th>고려 사항</th></tr></thead><tbody>
+        <tr><td><code>vector</code></td><td>연속 저장</td><td>인덱스 O(1), 끝 삽입 amortized O(1)</td><td>재할당 시 모든 원소 주소·반복자 무효화</td></tr>
+        <tr><td><code>deque</code></td><td>양 끝 확장</td><td>양 끝 삽입 O(1), 인덱스 O(1)</td><td>연속 메모리 아님</td></tr>
+        <tr><td><code>list</code></td><td>양방향 연결</td><td>알고 있는 위치 삽입·삭제 O(1)</td><td>임의 접근 불가, 노드별 메모리 비용</td></tr>
+        <tr><td><code>array</code></td><td>고정 크기</td><td>인덱스 O(1)</td><td>크기가 컴파일 시간에 결정</td></tr>
+        <tr><td><code>forward_list</code></td><td>단방향 연결</td><td>알고 있는 선행 위치 삽입 O(1)</td><td>메모리 사용을 줄이는 단방향 구조</td></tr>
+        </tbody></table></div>
+        <h3>Associative containers</h3><p><code>set</code>, <code>map</code>, <code>multiset</code>, <code>multimap</code>은 정렬된 키 기반 컨테이너입니다. 일반적으로 균형 이진 탐색 트리 계열로 구현되며 탐색·삽입·삭제는 O(log N)입니다. 키의 순서가 필요하거나 범위 검색을 수행할 때 적합합니다.</p>
+        <h3>Unordered containers</h3><p><code>unordered_set</code>, <code>unordered_map</code> 등은 해시 기반입니다. 평균 탐색·삽입·삭제는 O(1)이지만 최악의 경우 O(N)입니다. 반복 순서는 정렬되어 있지 않으며, 재해시가 발생하면 반복자 무효화에 주의해야 합니다.</p>
+        <div class="code-card"><div class="code-head"><span>키 기반 조회</span><span>C++17+</span></div><pre><code>#include &lt;string&gt;
+#include &lt;unordered_map&gt;
+
+std::unordered_map&lt;std::string, int&gt; counts;
+counts["packet"]++;
+
+if (auto it = counts.find("packet"); it != counts.end()) {
+    int frequency = it-&gt;second;
+}</code></pre></div>
+        <div class="note"><strong>선택 원칙</strong> 우선 <code>vector</code>를 검토하고, 정렬된 키·빠른 평균 해시 조회·특정 삽입 패턴처럼 명확한 요구가 있을 때 다른 컨테이너를 선택합니다.</div>
+      </section>
+
+      <section class="chapter searchable" id="iterators">
+        <div class="chapter-head"><span class="chapter-no">03</span><div><p class="eyebrow">TRAVERSAL MODEL</p><h2>반복자</h2><p class="chapter-lead">반복자는 포인터와 유사한 연산을 제공하는 일반화된 위치 표현입니다.</p></div></div>
+        <p>반복자 쌍 <code>[first, last)</code>는 첫 원소를 포함하고 끝 반복자는 포함하지 않는 반열린 구간을 표현합니다. 빈 구간은 <code>first == last</code>이며, 끝 반복자를 역참조해서는 안 됩니다.</p>
+        <div class="table-wrap"><table><thead><tr><th>Category</th><th>가능한 연산의 개념</th><th>대표 예</th></tr></thead><tbody>
+        <tr><td>Input</td><td>읽기, 한 방향 진행</td><td>입력 스트림 반복자</td></tr><tr><td>Output</td><td>쓰기, 한 방향 진행</td><td>출력 스트림 반복자</td></tr><tr><td>Forward</td><td>다중 패스 순회</td><td><code>forward_list</code></td></tr><tr><td>Bidirectional</td><td>앞·뒤 진행</td><td><code>list</code>, <code>map</code></td></tr><tr><td>Random access</td><td>상수 시간 점프·거리 계산</td><td><code>vector</code>, <code>deque</code></td></tr><tr><td>Contiguous</td><td>연속 메모리 보장</td><td><code>vector</code>, <code>array</code></td></tr></tbody></table></div>
+        <p>C++20에서는 반복자 category와 별도로 <code>std::input_iterator</code>, <code>std::random_access_iterator</code>, <code>std::contiguous_iterator</code> 같은 concept로 요구사항을 표현할 수 있습니다.</p>
+        <div class="code-card"><div class="code-head"><span>반복자 기반 순회</span><span>C++11</span></div><pre><code>#include &lt;vector&gt;
+
+std::vector&lt;int&gt; values{3, 6, 9};
+
+for (auto it = values.begin(); it != values.end(); ++it) {
+    // *it은 현재 원소
+    // ++it은 다음 위치로 이동
+}</code></pre></div>
+        <div class="note"><strong>주의</strong> 반복자의 유효성은 컨테이너의 변경 연산에 따라 달라집니다. 원소가 존재한다고 해서 기존 반복자가 계속 유효한 것은 아닙니다.</div>
+      </section>
+
+      <section class="chapter searchable" id="algorithms">
+        <div class="chapter-head"><span class="chapter-no">04</span><div><p class="eyebrow">GENERIC OPERATIONS</p><h2>알고리즘</h2><p class="chapter-lead">반복자 구간을 입력으로 받아 컨테이너에 독립적인 연산을 수행합니다.</p></div></div>
+        <div class="table-wrap"><table><thead><tr><th>목적</th><th>대표 알고리즘</th><th>설명</th></tr></thead><tbody>
+        <tr><td>정렬</td><td><code>sort</code>, <code>stable_sort</code></td><td>정렬, 동등 원소의 상대 순서 유지 여부</td></tr>
+        <tr><td>탐색</td><td><code>find</code>, <code>binary_search</code>, <code>lower_bound</code></td><td>선형 탐색 또는 정렬 구간의 이진 탐색</td></tr>
+        <tr><td>집계</td><td><code>count</code>, <code>accumulate</code></td><td>개수 세기와 누적 계산</td></tr>
+        <tr><td>변환</td><td><code>transform</code>, <code>for_each</code></td><td>원소에 함수 적용</td></tr>
+        <tr><td>재배열</td><td><code>reverse</code>, <code>rotate</code>, <code>partition</code></td><td>원소 순서와 구간 분할 변경</td></tr>
+        <tr><td>제거 패턴</td><td><code>remove</code>, <code>erase</code></td><td>논리적 제거와 실제 크기 변경의 구분</td></tr></tbody></table></div>
+        <h3>Erase-remove idiom</h3><p><code>std::remove</code>는 컨테이너 크기를 줄이지 않습니다. 제거 대상이 아닌 원소를 앞으로 이동시키고 새로운 논리적 끝 반복자를 반환합니다. 실제 삭제는 컨테이너의 <code>erase</code>로 수행합니다. C++20에서는 <code>std::erase</code>와 <code>std::erase_if</code>를 사용할 수 있는 컨테이너가 많습니다.</p>
+        <div class="code-card"><div class="code-head"><span>조건에 맞는 원소 제거</span><span>C++20</span></div><pre><code>#include &lt;vector&gt;
+#include &lt;algorithm&gt;
+
+std::vector&lt;int&gt; values{1, 2, 3, 2, 4};
+std::erase(values, 2); // 값이 2인 원소를 모두 제거</code></pre></div>
+        <h3>알고리즘 요구 반복자 확인</h3><p><code>std::sort</code>는 임의 접근 반복자를 요구하므로 <code>std::list</code>에는 적용할 수 없습니다. 리스트의 멤버 함수 <code>list.sort()</code>를 사용합니다. 알고리즘 이름만 외우기보다 요구하는 반복자 category와 전제 조건을 먼저 확인하세요.</p>
+      </section>
+
+      <section class="chapter searchable" id="adaptors">
+        <div class="chapter-head"><span class="chapter-no">05</span><div><p class="eyebrow">RESTRICTED INTERFACE</p><h2>컨테이너 어댑터</h2><p class="chapter-lead">기존 컨테이너 위에 제한된 사용 인터페이스를 제공합니다.</p></div></div>
+        <p><code>stack</code>, <code>queue</code>, <code>priority_queue</code>는 별도의 순회 인터페이스를 제공하지 않는 컨테이너 어댑터입니다. 내부 저장 구조보다 허용되는 연산의 의미를 강조합니다.</p>
+        <div class="concept-grid"><article><span>LIFO</span><h3>stack</h3><p>마지막에 넣은 원소를 먼저 꺼냅니다. <code>push</code>, <code>pop</code>, <code>top</code>.</p></article><article><span>FIFO</span><h3>queue</h3><p>먼저 넣은 원소를 먼저 꺼냅니다. <code>push</code>, <code>pop</code>, <code>front</code>, <code>back</code>.</p></article><article><span>PRIORITY</span><h3>priority_queue</h3><p>우선순위가 가장 높은 원소를 확인합니다. 기본 비교에서는 큰 값이 top에 위치합니다.</p></article></div>
+        <div class="code-card"><div class="code-head"><span>우선순위 큐</span><span>C++11</span></div><pre><code>#include &lt;queue&gt;
+
+std::priority_queue&lt;int&gt; tasks;
+tasks.push(20);
+tasks.push(5);
+tasks.push(12);
+
+int highest = tasks.top(); // 20
+tasks.pop();</code></pre></div>
+        <div class="note"><strong>주의</strong> <code>top()</code>은 원소를 제거하지 않고 참조를 반환합니다. 제거는 별도로 <code>pop()</code>을 호출해야 하며, 빈 어댑터에서 top/pop을 호출하면 안 됩니다.</div>
+      </section>
+
+      <section class="chapter searchable" id="ranges">
+        <div class="chapter-head"><span class="chapter-no">06</span><div><p class="eyebrow">COMPOSITION</p><h2>Ranges와 View</h2><p class="chapter-lead">C++20 Ranges는 반복자 구간을 더 직접적이고 조합 가능한 형태로 표현합니다.</p></div></div>
+        <p>기존 알고리즘은 반복자 쌍을 전달하는 방식이 일반적입니다. Ranges 알고리즘은 range 자체를 받을 수 있고, concept를 통해 요구사항을 명시합니다. View는 원본 데이터를 반드시 복사하지 않고 변환·필터링된 관점을 표현할 수 있습니다.</p>
+        <div class="code-card"><div class="code-head"><span>필터와 변환을 조합</span><span>C++20</span></div><pre><code>#include &lt;ranges&gt;
+#include &lt;vector&gt;
+
+std::vector&lt;int&gt; values{1, 2, 3, 4, 5, 6};
+
+auto result = values
+    | std::views::filter([](int x) { return x % 2 == 0; })
+    | std::views::transform([](int x) { return x * x; });
+
+for (int value : result) {
+    // 4, 16, 36
+}</code></pre></div>
+        <h3>Lazy evaluation</h3><p>많은 view는 생성 시 모든 결과를 계산하지 않고 순회할 때 필요한 연산을 수행합니다. 따라서 원본 range의 수명과 변경, view의 반복 가능 조건을 고려해야 합니다. 임시 객체를 참조하는 view를 오래 보관하면 댕글링 문제가 생길 수 있습니다.</p>
+        <div class="note"><strong>설계 관점</strong> View는 소유 컨테이너가 아닐 수 있습니다. 데이터의 소유권과 view의 수명을 별도로 추적하세요.</div>
+      </section>
+
+      <section class="chapter searchable" id="complexity">
+        <div class="chapter-head"><span class="chapter-no">07</span><div><p class="eyebrow">PERFORMANCE MODEL</p><h2>복잡도와 선택</h2><p class="chapter-lead">Big-O는 입력 크기에 따른 성장률을 설명하며 실제 실행 시간을 직접 보장하지 않습니다.</p></div></div>
+        <div class="table-wrap"><table><thead><tr><th>복잡도</th><th>성장 형태</th><th>예시적 상황</th></tr></thead><tbody>
+        <tr><td>O(1)</td><td>상수</td><td>vector 인덱스 접근</td></tr><tr><td>O(log N)</td><td>로그</td><td>정렬된 트리 기반 키 탐색</td></tr><tr><td>O(N)</td><td>선형</td><td>vector 전체 순회</td></tr><tr><td>O(N log N)</td><td>선형 로그</td><td>비교 기반 일반 정렬</td></tr><tr><td>O(N²)</td><td>제곱</td><td>단순 이중 전체 비교</td></tr></tbody></table></div>
+        <p><strong>Amortized O(1)</strong>은 개별 연산이 항상 O(1)이라는 뜻이 아닙니다. 여러 연산의 총비용을 연산 횟수로 나눠 분석했을 때 평균 비용이 상수에 제한된다는 의미입니다. <code>vector::push_back</code>은 재할당이 일어나는 순간 선형 비용이 발생할 수 있습니다.</p>
+        <h3>선택을 위한 질문</h3><ul class="check-list"><li>원소를 연속 메모리에 저장해야 하는가?</li><li>인덱스 접근이 빈번한가, 중간 삽입·삭제가 빈번한가?</li><li>키의 정렬 순서나 범위 검색이 필요한가?</li><li>평균 해시 조회 성능과 최악의 경우를 어떻게 다룰 것인가?</li><li>반복자·참조 안정성이 설계상 중요한가?</li></ul>
+        <div class="note"><strong>성능 검증</strong> 복잡도만으로 결론 내리지 말고 실제 데이터 크기, 메모리 할당, 캐시 지역성, 비교 함수 비용을 포함해 측정해야 합니다.</div>
+      </section>
+
+      <section class="chapter searchable" id="safety">
+        <div class="chapter-head"><span class="chapter-no">08</span><div><p class="eyebrow">CORRECTNESS</p><h2>무효화와 안전성</h2><p class="chapter-lead">컨테이너 변경 뒤 기존 반복자·포인터·참조가 유효한지 반드시 확인해야 합니다.</p></div></div>
+        <p>반복자 무효화(iterator invalidation)는 컨테이너 변경으로 기존 반복자가 더 이상 유효한 위치를 나타내지 못하는 현상입니다. 무효화된 반복자를 역참조하거나 증가시키는 행위는 정의되지 않은 동작으로 이어질 수 있습니다.</p>
+        <div class="table-wrap"><table><thead><tr><th>연산</th><th>대표적인 주의점</th></tr></thead><tbody>
+        <tr><td><code>vector</code> 재할당</td><td>모든 원소를 가리키는 포인터·참조·반복자가 무효화</td></tr>
+        <tr><td><code>vector</code> 중간 삽입/삭제</td><td>변경 위치 이후의 반복자·참조가 무효화될 수 있음</td></tr>
+        <tr><td><code>unordered_map</code> 재해시</td><td>반복자는 무효화되지만 원소에 대한 참조·포인터는 별도 규칙을 가짐</td></tr>
+        <tr><td>연결 리스트 삽입</td><td>기존 원소 반복자는 일반적으로 유지, 삭제된 원소의 반복자는 무효화</td></tr>
+        <tr><td>컨테이너 원소 삭제</td><td>삭제된 원소를 가리키는 모든 핸들을 더 이상 사용하지 않음</td></tr></tbody></table></div>
+        <h3>안전한 반복 삭제</h3><div class="code-card"><div class="code-head"><span>erase가 반환한 다음 반복자 사용</span><span>C++11</span></div><pre><code>for (auto it = values.begin(); it != values.end(); ) {
+    if (should_remove(*it)) {
+        it = values.erase(it);
+    } else {
+        ++it;
+    }
+}</code></pre></div>
+        <p>컨테이너마다 무효화 규칙이 다르므로 위 표는 빠른 개요일 뿐입니다. 복잡한 코드에서는 해당 컨테이너 멤버 함수의 표준 규칙을 확인해야 합니다. 범위 기반 for 루프 도중 순회 중인 컨테이너를 구조적으로 변경하는 것도 주의하세요.</p>
+        <div class="note"><strong>원칙</strong> 변경 연산 후에는 반환된 반복자를 사용하고, 기존 반복자·참조를 계속 사용해도 되는지 명세를 확인하세요.</div>
+      </section>
+
+      <section class="chapter searchable" id="practice">
+        <div class="chapter-head"><span class="chapter-no">09</span><div><p class="eyebrow">ENGINEERING PATTERNS</p><h2>실전 패턴</h2><p class="chapter-lead">표준 라이브러리를 정확하게 쓰기 위한 반복 가능한 습관입니다.</p></div></div>
+        <h3>1. 크기를 알고 있다면 reserve 검토</h3><p><code>vector</code>에 원소를 대량으로 추가할 때 예상 크기를 알고 있다면 <code>reserve</code>로 재할당 횟수를 줄일 수 있습니다. <code>reserve</code>는 size가 아니라 capacity를 변경합니다.</p>
+        <div class="code-card"><div class="code-head"><span>capacity 확보</span><span>C++11</span></div><pre><code>std::vector&lt;int&gt; samples;
+samples.reserve(1000);
+
+for (int i = 0; i &lt; 1000; ++i) {
+    samples.push_back(i);
+}</code></pre></div>
+        <h3>2. 조회만 필요하면 operator[]와 at의 차이 이해</h3><p><code>operator[]</code>는 범위 검사를 수행하지 않습니다. <code>at()</code>은 범위를 벗어나면 <code>std::out_of_range</code> 예외를 던집니다. 입력 검증이 중요한 경계에서는 <code>at</code>이 더 명시적인 선택일 수 있습니다.</p>
+        <h3>3. 의도를 타입으로 표현</h3><p>소유권이 필요한지, 읽기 전용인지, 값 복사가 필요한지 구분하세요. 불필요한 컨테이너 복사를 피하고 함수 인자에서 <code>const</code> 참조나 범위 추상화를 적절히 사용합니다.</p>
+        <h3>4. 컴파일러 경고와 테스트를 활용</h3><p>경고를 활성화하고, 경계 조건·빈 컨테이너·중복 키·대량 입력·무효화 상황을 테스트합니다. 표준 라이브러리를 사용한다고 해서 프로그램의 논리 오류까지 자동으로 방지되는 것은 아닙니다.</p>
+        <div class="callout end-callout"><strong>마무리 체크</strong><ul class="check-list"><li>요구되는 반복자 category를 확인했는가?</li><li>시간·공간 복잡도와 최악의 경우를 이해했는가?</li><li>반복자·참조 무효화 가능성을 검토했는가?</li><li>원본 데이터와 view의 수명을 확인했는가?</li><li>실제 입력 조건으로 테스트했는가?</li></ul></div>
+      </section>
+      <footer class="doc-footer"><a href="../index.html">← Engineering Portfolio</a><span>TECHNICAL REFERENCE · C++20 / C++23</span><a href="#start">Back to top ↑</a></footer>
+    </main>
+  </div>
+</body>
+</html>
