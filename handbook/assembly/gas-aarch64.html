@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="GNU assembler의 AArch64(A64) 어셈블리 문법과 명령어 사용법을 정리한 참고서.">
+  <title>GNU as AArch64 · Assembly Handbook</title>
+  <link rel="icon" href="../../assets/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assembly.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="../../index.html"><span class="brand-mark">E.</span><span>MAXLEVDEV<br>ENGINEERING</span></a>
+    <div class="topbar-center"><span>03 / GNU AS · AARCH64</span><strong>A64 Instruction Syntax</strong></div>
+    <a class="top-link" href="index.html">Assembly 목차 ↗</a>
+  </header>
+  <main class="shell">
+    <section class="hero" id="start">
+      <div class="breadcrumb"><a href="index.html">ASSEMBLY HANDBOOK</a> / GNU AS / AARCH64</div>
+      <p class="eyebrow">A64 · REGISTERS · LOAD / STORE</p>
+      <h1>GNU as for<br><em>AArch64.</em></h1>
+      <p class="lead">AArch64는 Arm의 64비트 실행 상태에서 사용하는 A64 명령어 집합입니다. 이 장은 GNU assembler로 작성하는 A64 소스의 레지스터, 데이터 이동, 산술, 분기, 스택 문법을 정리합니다. AArch64는 x86-64와 다른 ISA이므로 명령어 이름과 레지스터 사용법도 구분해야 합니다.</p>
+      <div class="hero-meta"><span>ISA<b>A64 / AArch64</b></span><span>ASSEMBLER<b>GNU as</b></span><span>OBJECT<b>ELF64 AArch64</b></span></div>
+      <div class="callout"><strong>아키텍처 확인</strong><p>이 장의 명령어는 AArch64 대상입니다. GNU as가 설치되어 있어도 실제 어셈블러가 어떤 대상 아키텍처로 빌드되었는지 확인해야 합니다. x86-64용 as에 AArch64 소스를 전달하면 명령어를 인식하지 못합니다.</p></div>
+    </section>
+
+    <section class="contents">
+      <h2>목차</h2>
+      <div class="toc-grid">
+        <a class="toc-card" href="#registers"><span>01</span><strong>레지스터 구조</strong><p>X0~X30, W0~W30, SP, XZR, SIMD</p></a>
+        <a class="toc-card" href="#syntax"><span>02</span><strong>명령어 기본 문법</strong><p>목적지·원본 순서, 즉시값, 별칭 명령</p></a>
+        <a class="toc-card" href="#memory"><span>03</span><strong>메모리 접근</strong><p>LDR/STR, 주소 지정, 인덱싱 방식</p></a>
+        <a class="toc-card" href="#arithmetic"><span>04</span><strong>산술과 논리</strong><p>ADD/SUB, MOVZ/MOVK, AND/ORR/EOR</p></a>
+        <a class="toc-card" href="#flow"><span>05</span><strong>비교와 분기</strong><p>CMP, B.cond, CBZ, CBNZ, CSEL</p></a>
+        <a class="toc-card" href="#stack"><span>06</span><strong>스택과 함수</strong><p>STP/LDP, BL/RET, 프레임 포인터</p></a>
+        <a class="toc-card" href="#symbols"><span>07</span><strong>심벌과 데이터 배치</strong><p>GAS 지시어, 주소 생성, ELF 심벌</p></a>
+        <a class="toc-card" href="#build"><span>08</span><strong>빌드와 실행 환경</strong><p>네이티브 빌드, 교차 컴파일, 확인 도구</p></a>
+      </div>
+    </section>
+
+    <section class="section" id="registers">
+      <p class="eyebrow">01 / REGISTER MODEL</p><h2>레지스터 구조</h2>
+      <p>AArch64에는 64비트 범용 레지스터 X0~X30이 있습니다. 같은 레지스터의 하위 32비트는 W0~W30으로 접근합니다. W 레지스터에 값을 쓰면 대응하는 X 레지스터의 상위 32비트는 0으로 설정됩니다.</p>
+      <div class="table-wrap"><table><thead><tr><th>레지스터</th><th>대표 역할</th><th>설명</th></tr></thead><tbody>
+        <tr><td>X0–X7</td><td>함수 인자·반환</td><td>정수·포인터 인자의 앞부분 전달 및 결과 반환</td></tr>
+        <tr><td>X8</td><td>간접 결과 / 시스템 호출 번호</td><td>일반 함수 ABI와 Linux syscall에서 의미가 다름</td></tr>
+        <tr><td>X9–X15</td><td>임시 레지스터</td><td>호출자가 보존을 기대하면 안 되는 임시값</td></tr>
+        <tr><td>X16–X17</td><td>IP0 / IP1</td><td>링커 veneer 또는 호출 과정에서 덮어쓸 수 있음</td></tr>
+        <tr><td>X18</td><td>플랫폼 레지스터</td><td>플랫폼별 예약 규칙이 있을 수 있으므로 임의 사용 금지</td></tr>
+        <tr><td>X19–X28</td><td>보존 레지스터</td><td>함수가 수정하면 호출자에게 돌아가기 전에 복구</td></tr>
+        <tr><td>X29</td><td>FP</td><td>프레임 포인터로 관례적으로 사용</td></tr>
+        <tr><td>X30</td><td>LR</td><td>BL이 저장하는 링크 레지스터, 복귀 주소 보관</td></tr>
+        <tr><td>SP</td><td>스택 포인터</td><td>스택 최상단 위치를 나타내며 정렬 규칙을 따름</td></tr>
+        <tr><td>XZR / WZR</td><td>제로 레지스터</td><td>읽으면 0, 쓰기 결과는 버려짐</td></tr>
+      </tbody></table></div>
+      <p>SIMD 및 부동소수점 연산은 V0~V31 레지스터 뱅크를 사용합니다. 같은 레지스터를 B/H/S/D/Q 형식으로 접근해 데이터 폭을 구별합니다. 이 문서는 우선 범용 레지스터와 기본 정수 명령어에 집중합니다.</p>
+      <div class="note"><strong>레지스터 이름 주의</strong><p>PC를 일반 범용 레지스터처럼 X0~X30 중 하나로 읽거나 쓸 수 없습니다. 현재 명령 위치를 기준으로 하는 ADR/ADRP 등의 주소 생성 명령을 사용합니다.</p></div>
+    </section>
+
+    <section class="section" id="syntax">
+      <p class="eyebrow">02 / INSTRUCTION FORM</p><h2>명령어 기본 문법</h2>
+      <p>A64의 일반적인 산술 명령은 목적지, 첫 번째 원본, 두 번째 원본 순서로 작성합니다. 레지스터 이름 앞에 퍼센트 기호를 붙이지 않으며, 즉시값 앞에는 #을 붙입니다.</p>
+      <div class="code-card"><div class="code-head"><span>A64 기본 형태</span><span>GNU as</span></div><pre><code>add x0, x1, x2      // X0 = X1 + X2
+sub w3, w4, #1      // W3 = W4 - 1
+mov x5, x6          // 레지스터 값 복사
+cmp x0, x1          // 비교 결과를 조건 플래그에 반영
+ret                 // LR에 저장된 주소로 복귀</code></pre></div>
+      <p>A64의 MOV는 실제 인코딩에서 여러 명령어의 별칭(alias)일 수 있습니다. 상수의 비트 패턴에 따라 MOVZ, MOVN, MOVK 같은 명령어가 사용됩니다. 따라서 모든 64비트 상수가 항상 하나의 단순한 MOV 명령어로 인코딩되는 것은 아닙니다.</p>
+      <div class="code-card"><div class="code-head"><span>64비트 상수 조립</span><span>개념 예제</span></div><pre><code>movz x0, #0x1234             // 지정된 16비트 조각을 쓰고 나머지 0
+movk x0, #0x5678, lsl #16    // 16~31비트 조각만 교체
+movk x0, #0x9abc, lsl #32    // 32~47비트 조각만 교체</code></pre></div>
+      <p>명령어별 즉시값은 비트 필드와 시프트 규칙에 따라 표현 범위가 제한됩니다. 소스에 적을 수 있는 정수 범위가 곧 하나의 명령어에 인코딩할 수 있는 모든 값이라는 뜻은 아닙니다. 어셈블러가 별칭이나 여러 명령어로 바꾸는지 확인하세요.</p>
+    </section>
+
+    <section class="section" id="memory">
+      <p class="eyebrow">03 / LOAD & STORE</p><h2>메모리 접근</h2>
+      <p>AArch64는 기본적으로 Load/Store 구조입니다. 일반적인 산술 명령은 레지스터 값을 사용하고, 메모리에서 읽거나 메모리에 쓸 때 LDR/STR 계열 명령을 사용합니다.</p>
+      <div class="table-wrap"><table><thead><tr><th>명령</th><th>의미</th><th>예제</th></tr></thead><tbody>
+        <tr><td>LDR</td><td>메모리에서 레지스터로 읽기</td><td><code>ldr x0, [x1]</code></td></tr>
+        <tr><td>STR</td><td>레지스터에서 메모리로 쓰기</td><td><code>str x0, [x1]</code></td></tr>
+        <tr><td>LDRB / STRB</td><td>8비트 데이터</td><td><code>ldrb w0, [x1]</code></td></tr>
+        <tr><td>LDRH / STRH</td><td>16비트 데이터</td><td><code>ldrh w0, [x1]</code></td></tr>
+        <tr><td>LDRSW</td><td>32비트 signed 값을 64비트로 확장</td><td><code>ldrsw x0, [x1]</code></td></tr>
+        <tr><td>LDP / STP</td><td>레지스터 두 개를 쌍으로 읽기·쓰기</td><td><code>stp x29, x30, [sp, #-16]!</code></td></tr>
+      </tbody></table></div>
+      <div class="code-card"><div class="code-head"><span>기본 주소 지정</span><span>A64</span></div><pre><code>ldr x0, [x1]              // X1이 가리키는 64비트 값
+ldr x2, [x1, #8]          // X1 + 8 바이트 위치
+str x3, [x1, #16]         // X1 + 16 위치에 저장
+
+ldr w4, [x5, w6, uxtw #2] // W6을 0확장하고 4배해 주소 인덱스로 사용</code></pre></div>
+      <p>주소 계산에서 대괄호는 메모리 접근을 나타냅니다. 오프셋은 명령어의 데이터 크기와 addressing mode에 따라 인코딩 범위가 달라집니다. 인덱스 확장 방식에는 UXTB/UXTH/UXTW, SXTB/SXTH/SXTW 등이 있으며, 필요한 부호 확장과 배율을 지정합니다.</p>
+      <h3>Pre-index와 post-index</h3>
+      <div class="code-card"><div class="code-head"><span>주소 변경 시점 차이</span><span>A64</span></div><pre><code>str x0, [sp, #-16]!    // SP를 먼저 16 감소한 다음 저장
+ldr x1, [sp], #16      // 현재 SP에서 읽은 뒤 SP를 16 증가</code></pre></div>
+      <p>이 표기법은 스택 프레임을 만들거나 해제할 때 자주 사용합니다. 스택 포인터를 임의의 바이트 수로 변경하는 것이 아니라, ABI가 요구하는 정렬과 호출 시점의 불변 조건을 유지해야 합니다.</p>
+    </section>
+
+    <section class="section" id="arithmetic">
+      <p class="eyebrow">04 / ARITHMETIC & LOGIC</p><h2>산술과 논리</h2>
+      <div class="table-wrap"><table><thead><tr><th>분류</th><th>명령어 예</th><th>기능</th></tr></thead><tbody>
+        <tr><td>산술</td><td>ADD, SUB, MUL, SDIV, UDIV</td><td>덧셈·뺄셈·곱셈·부호 있는/없는 나눗셈</td></tr>
+        <tr><td>플래그 갱신</td><td>ADDS, SUBS</td><td>결과와 함께 NZCV 조건 플래그 갱신</td></tr>
+        <tr><td>논리</td><td>AND, ORR, EOR, BIC</td><td>비트 AND·OR·XOR·비트 클리어</td></tr>
+        <tr><td>시프트</td><td>LSL, LSR, ASR, ROR</td><td>논리·산술 시프트 및 회전</td></tr>
+        <tr><td>상수 구성</td><td>MOVZ, MOVN, MOVK</td><td>16비트 조각 단위로 즉시값 구성</td></tr>
+      </tbody></table></div>
+      <div class="code-card"><div class="code-head"><span>정수 계산 패턴</span><span>A64</span></div><pre><code>add x0, x1, x2       // X1 + X2
+sub x3, x4, #8       // X4 - 8
+mul x5, x6, x7       // X6 * X7
+and x8, x9, #0xff    // 하위 8비트 마스크
+eor x10, x10, x11    // XOR
+lsl x12, x13, #2     // 왼쪽으로 2비트 이동</code></pre></div>
+      <p>ADD와 SUB는 기본형에서는 조건 플래그를 갱신하지 않습니다. 결과에 따라 플래그를 갱신하려면 ADDS/SUBS를 사용합니다. CMP는 SUBS의 결과를 XZR에 버리는 형태의 별칭으로 이해할 수 있습니다.</p>
+    </section>
+
+    <section class="section" id="flow">
+      <p class="eyebrow">05 / CONTROL FLOW</p><h2>비교와 분기</h2>
+      <p>조건 분기는 이전에 실행된 비교·플래그 갱신 명령의 NZCV 상태를 읽습니다. 분기 조건은 부호 있는 값인지 부호 없는 값인지에 따라 달리 선택해야 합니다.</p>
+      <div class="table-wrap"><table><thead><tr><th>명령어</th><th>의미</th><th>대표 상황</th></tr></thead><tbody>
+        <tr><td>B label</td><td>무조건 분기</td><td>레이블로 이동</td></tr>
+        <tr><td>BL label</td><td>링크 분기</td><td>복귀 주소를 LR에 저장하고 함수 호출</td></tr>
+        <tr><td>RET</td><td>복귀</td><td>기본적으로 LR의 주소로 이동</td></tr>
+        <tr><td>B.EQ / B.NE</td><td>같음 / 다름</td><td>Z 플래그 기준</td></tr>
+        <tr><td>B.GT / B.GE / B.LT / B.LE</td><td>signed 비교</td><td>부호 있는 정수의 크기 비교</td></tr>
+        <tr><td>B.HI / B.HS / B.LO / B.LS</td><td>unsigned 비교</td><td>부호 없는 정수의 크기 비교</td></tr>
+        <tr><td>CBZ / CBNZ</td><td>0인지 직접 검사</td><td>레지스터가 0/비0이면 분기</td></tr>
+        <tr><td>TBZ / TBNZ</td><td>특정 비트 검사</td><td>지정한 비트가 0/비0이면 분기</td></tr>
+      </tbody></table></div>
+      <div class="code-card"><div class="code-head"><span>조건 분기 예제</span><span>A64</span></div><pre><code>cmp x0, x1
+b.eq .Lequal
+b.gt .Lgreater       // signed greater-than
+b.lt .Lless
+
+.Lequal:
+    mov x2, #0
+    b .Ldone
+
+.Lgreater:
+    mov x2, #1
+    b .Ldone
+
+.Lless:
+    mov x2, #-1
+
+.Ldone:
+    ret</code></pre></div>
+      <p>CBZ/CBNZ는 레지스터 값을 0과 비교하고 분기하는 용도로 유용합니다. 모든 조건 분기가 임의로 먼 주소까지 갈 수 있는 것은 아니므로, 범위를 벗어난 경우에는 어셈블러나 링커가 처리할 수 있는 veneer 또는 다른 분기 구조가 필요할 수 있습니다.</p>
+    </section>
+
+    <section class="section" id="stack">
+      <p class="eyebrow">06 / STACK & FUNCTIONS</p><h2>스택과 함수 호출</h2>
+      <p>AArch64에서 BL은 복귀 주소를 X30(LR)에 저장하고 분기합니다. x86의 CALL처럼 매번 반환 주소를 스택에 직접 push하는 구조가 아닙니다. 다른 함수를 호출하기 전에 현재 LR을 보존해야 한다면 일반적으로 스택에 저장합니다.</p>
+      <div class="code-card"><div class="code-head"><span>leaf function</span><span>AAPCS64 예제</span></div><pre><code>.text
+.global add_pair
+.type add_pair, %function
+
+// long add_pair(long a, long b)
+// a = X0, b = X1, return = X0
+add_pair:
+    add x0, x0, x1
+    ret
+
+.size add_pair, .-add_pair</code></pre></div>
+      <p>다음은 프레임 포인터와 링크 레지스터를 저장하는 일반적인 함수 프롤로그·에필로그 형태입니다. 실제 함수에서는 로컬 변수와 보존 레지스터가 필요할 때 프레임 크기와 저장 목록을 함께 설계해야 합니다.</p>
+      <div class="code-card"><div class="code-head"><span>함수 프레임 기본 구조</span><span>A64</span></div><pre><code>work:
+    stp x29, x30, [sp, #-16]!
+    mov x29, sp
+
+    // 함수 본문
+    // BL로 다른 함수를 부를 수 있음
+
+    ldp x29, x30, [sp], #16
+    ret</code></pre></div>
+      <div class="note"><strong>스택 정렬</strong><p>AAPCS64에서는 공개 인터페이스에서 SP가 16바이트 정렬을 유지해야 합니다. 스택 프레임의 크기는 필요한 정렬을 만족하도록 구성하고, 함수가 끝날 때 SP를 원래 값으로 복구하세요.</p></div>
+    </section>
+
+    <section class="section" id="symbols">
+      <p class="eyebrow">07 / SYMBOLS & DATA</p><h2>심벌과 데이터 배치</h2>
+      <p>GNU as의 기본 지시어는 아키텍처가 달라도 상당 부분 공통입니다. 다만 심벌 유형 표기나 재배치 표현은 대상 아키텍처와 오브젝트 형식에 따라 달라질 수 있습니다.</p>
+      <div class="code-card"><div class="code-head"><span>GAS AArch64 데이터 예제</span><span>ELF64</span></div><pre><code>.section .rodata
+message:
+    .asciz "AArch64"
+
+.section .data
+count:
+    .word 3
+total:
+    .xword 4096
+
+.section .bss
+.balign 16
+buffer:
+    .skip 256
+
+.section .text
+.global read_count
+.type read_count, %function</code></pre></div>
+      <h3>심벌 주소 가져오기</h3>
+      <p>AArch64 명령어는 임의의 64비트 주소를 단일 명령어에 직접 넣는 방식이 아닙니다. 일반적인 주소 생성은 ADR 또는 ADRP와 ADD를 조합합니다. ADR은 현재 위치 기준의 비교적 가까운 주소를 계산하며, ADRP는 페이지 단위의 상대 주소를 계산합니다.</p>
+      <div class="code-card"><div class="code-head"><span>PC-relative 데이터 주소</span><span>GNU as / ELF</span></div><pre><code>// 같은 섹션 근처의 레이블
+adr x0, local_label
+
+// 일반적인 페이지 기준 주소 계산 형태
+adrp x1, global_data
+add  x1, x1, :lo12:global_data</code></pre></div>
+      <p>공유 라이브러리나 PIE에서 외부 전역 심벌을 참조할 때는 GOT 재배치가 필요할 수 있습니다. 단순한 로컬 레이블 예제와 동적 링크 대상 심벌 접근을 같은 것으로 취급하지 마세요.</p>
+    </section>
+
+    <section class="section" id="build">
+      <p class="eyebrow">08 / BUILD ENVIRONMENT</p><h2>빌드와 실행 환경</h2>
+      <p>GNU as는 어떤 아키텍처를 대상으로 빌드되었는지에 따라 입력 명령어 집합이 달라집니다. AArch64 Linux용 툴체인에서는 AArch64 소스를 직접 어셈블할 수 있고, x86-64 호스트에서 교차 컴파일하려면 AArch64 타깃을 지정한 도구와 적절한 sysroot가 필요합니다.</p>
+      <div class="code-card"><div class="code-head"><span>네이티브 AArch64 Linux / ARM64 환경</span><span>Shell</span></div><pre><code>as -o add_pair.o add_pair.s
+gcc -c main.c -o main.o
+gcc main.o add_pair.o -o demo
+file demo
+readelf -h demo</code></pre></div>
+      <p>Android/Termux의 ARM64 환경은 AArch64 명령어를 사용하는 환경이지만, 실행 파일의 ABI와 C 런타임은 일반적인 glibc 기반 Linux와 다릅니다. Termux에서 생성한 실행 파일은 Android/Bionic 환경에 맞춰 링크됩니다. Linux 배포판용 실행 파일과 Android 실행 파일을 단순히 같은 ELF라는 이유만으로 호환된다고 판단하지 마세요.</p>
+      <div class="code-card"><div class="code-head"><span>Clang으로 AArch64 오브젝트 만들기</span><span>환경에 따라 조정</span></div><pre><code>clang -c add_pair.s -o add_pair.o
+objdump -dr add_pair.o
+readelf -hSWr add_pair.o</code></pre></div>
+      <p>현재 셸의 <code>as --version</code>과 <code>clang -v</code> 출력을 확인하면 어셈블러 버전과 기본 타깃 정보를 확인하는 데 도움이 됩니다. x86-64 오브젝트를 만들려면 x86-64 타깃용 어셈블러가 별도로 필요하고, ARM64 장치에서 해당 오브젝트를 네이티브 실행할 수는 없습니다.</p>
+      <div class="note"><strong>어셈블 성공 ≠ 실행 성공</strong><p>문법 오류가 없어 오브젝트 파일이 만들어져도 링커, 동적 로더, 시스템 라이브러리, CPU 아키텍처가 일치하지 않으면 실행되지 않습니다. 빌드 대상과 실행 환경을 각각 확인하세요.</p></div>
+    </section>
+
+    <section class="section">
+      <p class="eyebrow">PRIMARY REFERENCES</p><h2>공식 문서</h2>
+      <div class="link-list">
+        <a href="https://sourceware.org/binutils/docs/as.html" target="_blank" rel="noopener noreferrer">GNU Binutils — Using as</a>
+        <a href="https://github.com/ARM-software/abi-aa/blob/main/aapcs64/aapcs64.rst" target="_blank" rel="noopener noreferrer">Arm ABI — AAPCS64 Procedure Call Standard</a>
+        <a href="https://support.arm.com/documentation/102374/0102/Procedure-Call-Standard" target="_blank" rel="noopener noreferrer">Arm A64 Instruction Set Guide — Procedure Call Standard</a>
+      </div>
+    </section>
+    <footer class="footer"><a href="index.html">← Assembly Handbook</a><span>GNU AS · AARCH64 · A64</span><a href="abi-toolchain.html">ABI &amp; Toolchain →</a></footer>
+  </main>
+</body>
+</html>

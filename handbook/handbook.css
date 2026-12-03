@@ -39,3 +39,7 @@ body.drawer-open{overflow:hidden}
 @media(prefers-reduced-motion:reduce){
   .sidebar,.drawer-backdrop,.menu-icon i,.menu-toggle{transition:none}
 }
+
+.handbook-links{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+.handbook-links .portfolio-cta{margin-top:0}
+@media(max-width:680px){.handbook-links{display:grid}.handbook-links .portfolio-cta{width:100%;justify-content:space-between}}
