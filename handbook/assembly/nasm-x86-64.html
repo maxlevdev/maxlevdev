@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="NASM으로 x86-64 어셈블리 코드를 작성하는 방법을 정리한 문법 참고서.">
+  <title>NASM x86-64 · Assembly Handbook</title>
+  <link rel="icon" href="../../assets/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assembly.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="../../index.html"><span class="brand-mark">E.</span><span>MAXLEVDEV<br>ENGINEERING</span></a>
+    <div class="topbar-center"><span>01 / NASM · X86-64</span><strong>Intel-style Assembly</strong></div>
+    <a class="top-link" href="index.html">Assembly 목차 ↗</a>
+  </header>
+  <main class="shell">
+    <section class="hero" id="start">
+      <div class="breadcrumb"><a href="index.html">ASSEMBLY HANDBOOK</a> / NASM / X86-64</div>
+      <p class="eyebrow">SOURCE SYNTAX · REGISTERS · MEMORY</p>
+      <h1>NASM for<br><em>x86-64.</em></h1>
+      <p class="lead">NASM(Netwide Assembler)은 x86 계열 명령어를 Intel 계열 피연산자 표기로 작성하는 어셈블러입니다. 이 장은 Linux ELF64 오브젝트를 기준으로 기본 문법과 함수 작성에 필요한 패턴을 정리합니다.</p>
+      <div class="hero-meta"><span>ASSEMBLER<b>NASM 3.x 문서 기준</b></span><span>OUTPUT<b>ELF64 object</b></span><span>SYNTAX<b>Intel-style</b></span></div>
+      <div class="callout"><strong>전제</strong><p>이 문서의 실행 예제는 Linux x86-64와 System V ABI를 기준으로 합니다. Windows x64는 인자 전달 레지스터, 스택의 shadow space 등 호출 규약이 다릅니다. 명령어 문법이 같아도 운영체제 ABI까지 같다는 뜻은 아닙니다.</p></div>
+    </section>
+
+    <section class="contents">
+      <h2>목차</h2>
+      <div class="toc-grid">
+        <a class="toc-card" href="#source"><span>01</span><strong>소스 파일 구조</strong><p>레이블, 주석, 명령어, 지시어, 섹션</p></a>
+        <a class="toc-card" href="#registers"><span>02</span><strong>레지스터와 데이터 크기</strong><p>RAX 계열, 부분 레지스터, 크기 지정자</p></a>
+        <a class="toc-card" href="#operands"><span>03</span><strong>피연산자와 주소 계산</strong><p>즉시값, 레지스터, 메모리, RIP-relative</p></a>
+        <a class="toc-card" href="#data"><span>04</span><strong>데이터와 메모리 선언</strong><p>DB/DW/DD/DQ, RESB, ALIGN</p></a>
+        <a class="toc-card" href="#flow"><span>05</span><strong>산술·비교·분기</strong><p>플래그, CMP, TEST, 조건 분기</p></a>
+        <a class="toc-card" href="#stack"><span>06</span><strong>스택과 함수</strong><p>PUSH/POP, CALL/RET, 프레임</p></a>
+        <a class="toc-card" href="#syscall"><span>07</span><strong>Linux 시스템 호출</strong><p>SYSCALL 레지스터 규약, 작은 예제</p></a>
+        <a class="toc-card" href="#build"><span>08</span><strong>어셈블·링크</strong><p>오브젝트 생성, 심벌 확인, 흔한 오류</p></a>
+      </div>
+    </section>
+
+    <section class="section" id="source">
+      <p class="eyebrow">01 / SOURCE FILE</p><h2>NASM 소스 파일 구조</h2>
+      <p>NASM 소스는 명령어(instruction)와 어셈블러 지시어(directive)를 함께 사용합니다. 명령어는 CPU가 실행할 기계 명령을 만들고, 지시어는 어셈블러에게 섹션·심벌·데이터의 배치 방법을 알려줍니다. 지시어 자체가 CPU에서 실행되는 것은 아닙니다.</p>
+      <div class="code-card"><div class="code-head"><span>minimal.asm</span><span>ELF64</span></div><pre><code>; 한 줄 주석은 세미콜론으로 시작한다.
+
+bits 64
+default rel
+
+section .text
+global add_one
+
+add_one:
+    lea rax, [rdi + 1]
+    ret
+
+section .rodata
+message: db "assembly", 0</code></pre></div>
+      <ul class="list">
+        <li><strong>레이블(label)</strong>: 뒤에 콜론을 붙여 코드나 데이터의 위치에 이름을 부여합니다.</li>
+        <li><strong>global</strong>: 다른 오브젝트 파일에서도 심벌을 참조할 수 있도록 외부에 공개합니다.</li>
+        <li><strong>section</strong>: 코드(.text), 읽기 전용 데이터(.rodata), 초기화 데이터(.data), 미초기화 데이터(.bss)를 구분합니다.</li>
+        <li><strong>bits 64</strong>: 64비트 모드의 인코딩을 지정합니다. ELF64 출력 옵션만으로 코드의 모든 의도가 드러나는 것은 아니므로 예제에서는 명시합니다.</li>
+        <li><strong>default rel</strong>: 가능한 기본 메모리 심벌 참조를 RIP-relative 방식으로 해석하도록 합니다. 절대 주소가 필요한 경우는 별도로 표현합니다.</li>
+      </ul>
+    </section>
+
+    <section class="section" id="registers">
+      <p class="eyebrow">02 / REGISTER WIDTH</p><h2>레지스터와 데이터 크기</h2>
+      <p>x86-64는 범용 레지스터 16개를 제공합니다. 같은 물리 레지스터의 하위 일부를 이름으로 구분해 접근할 수 있습니다. 예를 들어 RAX는 64비트, EAX는 하위 32비트, AX는 하위 16비트, AL은 하위 8비트입니다.</p>
+      <div class="table-wrap"><table><thead><tr><th>크기</th><th>RAX 계열</th><th>일반적인 용도</th></tr></thead><tbody>
+        <tr><td>64-bit</td><td>RAX, RBX, RCX, RDX, RSI, RDI, RBP, RSP, R8–R15</td><td>64비트 정수·주소</td></tr>
+        <tr><td>32-bit</td><td>EAX, EBX, ECX, EDX, ESI, EDI, EBP, ESP, R8D–R15D</td><td>32비트 값</td></tr>
+        <tr><td>16-bit</td><td>AX, BX, CX, DX, SI, DI, BP, SP, R8W–R15W</td><td>16비트 값</td></tr>
+        <tr><td>8-bit</td><td>AL, BL, CL, DL, SIL, DIL, BPL, SPL, R8B–R15B</td><td>바이트 값</td></tr>
+      </tbody></table></div>
+      <div class="note"><strong>중요한 규칙</strong><p>64비트 모드에서 EAX처럼 32비트 하위 레지스터에 값을 쓰면 해당 64비트 레지스터의 상위 32비트가 0으로 설정됩니다. AX나 AL에 쓰는 경우에는 상위 비트가 그대로 유지됩니다.</p></div>
+      <p>메모리 피연산자의 크기는 명령어가 자동으로 추론하지 못할 수 있습니다. NASM은 메모리 크기를 명확하게 지정할 때 다음 키워드를 사용합니다.</p>
+      <div class="table-wrap"><table><thead><tr><th>지정자</th><th>크기</th><th>데이터 지시어</th></tr></thead><tbody>
+        <tr><td>BYTE</td><td>8 bit</td><td>DB</td></tr><tr><td>WORD</td><td>16 bit</td><td>DW</td></tr><tr><td>DWORD</td><td>32 bit</td><td>DD</td></tr><tr><td>QWORD</td><td>64 bit</td><td>DQ</td></tr>
+      </tbody></table></div>
+      <div class="code-card"><div class="code-head"><span>메모리 크기 명시</span><span>NASM</span></div><pre><code>mov byte  [rel state], 1
+mov word  [rel port], 8080
+mov dword [rel counter], 100
+mov qword [rel total], 1000000</code></pre></div>
+    </section>
+
+    <section class="section" id="operands">
+      <p class="eyebrow">03 / OPERANDS & ADDRESSING</p><h2>피연산자와 주소 계산</h2>
+      <p>Intel 계열 문법에서 데이터 이동은 보통 목적지, 원본 순서입니다. 대괄호는 레지스터나 레이블의 값을 메모리 주소로 해석한다는 뜻입니다. 대괄호가 없는 레이블은 문맥에 따라 심벌의 주소나 즉시값으로 사용될 수 있으므로, 주소와 메모리의 내용을 구분해야 합니다.</p>
+      <div class="table-wrap"><table><thead><tr><th>종류</th><th>예제</th><th>의미</th></tr></thead><tbody>
+        <tr><td>즉시값</td><td><code>mov eax, 42</code></td><td>상수 42를 EAX에 저장</td></tr>
+        <tr><td>레지스터</td><td><code>mov rax, rbx</code></td><td>RBX의 값을 RAX로 복사</td></tr>
+        <tr><td>메모리 읽기</td><td><code>mov eax, [rbx]</code></td><td>RBX가 가리키는 메모리에서 32비트 읽기</td></tr>
+        <tr><td>메모리 쓰기</td><td><code>mov [rbx], eax</code></td><td>EAX의 32비트 값을 메모리에 저장</td></tr>
+        <tr><td>주소 계산</td><td><code>lea rax, [rbx + rcx*4 + 8]</code></td><td>메모리를 읽지 않고 주소식의 결과 계산</td></tr>
+      </tbody></table></div>
+      <p>x86의 기본 주소식은 base + index × scale + displacement 형태입니다. scale은 1, 2, 4, 8 중 하나입니다. 배열의 원소 크기가 4바이트라면 인덱스 레지스터에 4를 곱해 접근할 수 있습니다.</p>
+      <div class="code-card"><div class="code-head"><span>배열 원소 주소 계산</span><span>NASM</span></div><pre><code>; int32_t values[]를 기준으로 i번째 요소의 주소를 계산
+; RDI = values의 시작 주소, RSI = i
+
+lea rax, [rdi + rsi*4]
+mov eax, [rax]              ; 실제 메모리 읽기는 MOV가 수행</code></pre></div>
+      <h3>RIP-relative 주소 지정</h3>
+      <p>64비트 프로그램에서는 현재 명령어 위치를 기준으로 데이터 주소를 계산하는 RIP-relative 방식이 중요합니다. 위치 독립 코드(PIE/PIC)를 작성할 때 절대 주소를 하드코딩하는 것보다 유리합니다.</p>
+      <div class="code-card"><div class="code-head"><span>주소와 내용은 다르다</span><span>NASM</span></div><pre><code>default rel
+
+lea rsi, [rel message]      ; message의 주소를 RSI에 저장
+mov eax, [rel counter]      ; counter 위치의 32비트 값을 읽음</code></pre></div>
+      <div class="note"><strong>자주 혼동하는 부분</strong><p>LEA는 메모리 데이터를 읽는 명령어가 아니라 유효 주소를 계산합니다. MOV의 메모리 피연산자는 실제 메모리 접근을 수행합니다.</p></div>
+    </section>
+
+    <section class="section" id="data">
+      <p class="eyebrow">04 / DATA LAYOUT</p><h2>데이터와 메모리 선언</h2>
+      <p>NASM은 데이터 선언 지시어와 예약 지시어를 구분합니다. DB/DW/DD/DQ는 초기값을 오브젝트 파일에 기록하고, RESB/RESW/RESD/RESQ는 지정한 공간을 예약합니다. 실제 실행 파일의 배치와 정렬은 링커 및 로더의 규칙도 따릅니다.</p>
+      <div class="code-card"><div class="code-head"><span>데이터 섹션 예시</span><span>NASM</span></div><pre><code>section .rodata
+label_text: db "status: ready", 10, 0
+limit_value: dq 4096
+
+section .data
+initial_count: dd 1
+
+section .bss
+buffer: resb 256
+samples: resd 32
+scratch: resq 8
+
+section .data
+align 16
+aligned_block: times 4 dq 0</code></pre></div>
+      <ul class="list">
+        <li><strong>DB/DW/DD/DQ</strong>: 각각 1, 2, 4, 8바이트 단위의 값을 선언합니다.</li>
+        <li><strong>TIMES</strong>: 데이터 선언이나 명령어를 정해진 횟수만큼 반복합니다.</li>
+        <li><strong>RESB 등</strong>: 초기값을 나열하지 않고 공간을 예약합니다. 일반적으로 .bss처럼 미초기화 데이터에 사용합니다.</li>
+        <li><strong>ALIGN</strong>: 다음 데이터 또는 코드의 배치 정렬을 요청합니다. 정렬 경계는 CPU의 데이터 크기와 ABI 요구사항에 맞춰 선택합니다.</li>
+      </ul>
+    </section>
+
+    <section class="section" id="flow">
+      <p class="eyebrow">05 / CONTROL FLOW</p><h2>산술·비교·분기</h2>
+      <p>ADD와 SUB는 산술 연산 결과와 함께 상태 플래그를 갱신합니다. CMP는 두 피연산자를 내부적으로 빼는 것처럼 플래그를 갱신하지만 결과를 저장하지 않습니다. TEST는 AND 연산 결과를 저장하지 않고 주로 0 여부나 비트 마스크를 검사합니다.</p>
+      <div class="table-wrap"><table><thead><tr><th>명령어</th><th>기능</th><th>읽는 법</th></tr></thead><tbody>
+        <tr><td>MOV</td><td>값 복사</td><td>목적지에 원본 저장</td></tr><tr><td>LEA</td><td>유효 주소 계산</td><td>메모리 내용은 읽지 않음</td></tr><tr><td>ADD / SUB</td><td>덧셈 / 뺄셈</td><td>산술 플래그 갱신</td></tr><tr><td>INC / DEC</td><td>1 증가 / 감소</td><td>일부 플래그 동작은 ADD/SUB와 다름</td></tr><tr><td>CMP</td><td>비교</td><td>뺄셈에 따른 플래그 설정</td></tr><tr><td>TEST</td><td>비트 검사</td><td>AND 결과에 따른 플래그 설정</td></tr><tr><td>JMP</td><td>무조건 분기</td><td>지정된 레이블로 이동</td></tr><tr><td>JE/JNE/JA/JB/JG/JL</td><td>조건 분기</td><td>비교 대상의 부호·부호 없음에 맞게 선택</td></tr>
+      </tbody></table></div>
+      <div class="code-card"><div class="code-head"><span>signed 비교와 조건 분기</span><span>NASM</span></div><pre><code>global compare_signed
+compare_signed:
+    ; RDI의 signed 정수와 10을 비교
+    cmp rdi, 10
+    jl  .less_than
+    je  .equal_to
+    jg  .greater_than
+
+.less_than:
+    xor eax, eax
+    jmp .done
+
+.equal_to:
+    mov eax, 1
+    jmp .done
+
+.greater_than:
+    mov eax, 2
+
+.done:
+    ret</code></pre></div>
+      <div class="note"><strong>부호 있는 비교와 부호 없는 비교</strong><p>JL/JG는 signed 정수 비교에, JB/JA는 unsigned 정수 비교에 사용합니다. 같은 비트 패턴이어도 해석 방식이 다르면 조건 분기의 의미가 달라집니다.</p></div>
+    </section>
+
+    <section class="section" id="stack">
+      <p class="eyebrow">06 / STACK & FUNCTIONS</p><h2>스택과 함수 호출</h2>
+      <p>스택은 높은 주소에서 낮은 주소 방향으로 성장합니다. PUSH는 스택 포인터를 감소시킨 뒤 값을 기록하고, POP은 값을 읽은 뒤 스택 포인터를 증가시킵니다. CALL은 반환 주소를 스택에 저장하고 제어를 이동하며, RET는 반환 주소를 꺼내 복귀합니다.</p>
+      <div class="code-card"><div class="code-head"><span>함수의 기본 형태</span><span>System V AMD64</span></div><pre><code>global sum_two
+section .text
+
+; long sum_two(long a, long b)
+; a = RDI, b = RSI, return = RAX
+sum_two:
+    lea rax, [rdi + rsi]
+    ret</code></pre></div>
+      <p>위 함수는 다른 함수를 호출하지 않는 leaf function이므로 스택 프레임이 필요하지 않습니다. 함수가 다른 함수를 호출하거나 지역 저장 공간이 필요하면 RSP를 조정하고, 저장한 레지스터를 복구하는 구조를 설계합니다.</p>
+      <div class="code-card"><div class="code-head"><span>프레임 포인터를 쓰는 예</span><span>개념 예제</span></div><pre><code>function:
+    push rbp
+    mov rbp, rsp
+    sub rsp, 32
+
+    ; 지역 데이터 사용
+
+    mov rsp, rbp
+    pop rbp
+    ret</code></pre></div>
+      <div class="note"><strong>스택 정렬</strong><p>System V AMD64 ABI에서는 CALL 직전 스택 정렬 규칙을 지켜야 합니다. 함수 진입 직후에는 CALL이 반환 주소를 push했으므로 RSP의 나머지가 달라집니다. 함수 안에서 또 다른 함수를 호출한다면 현재 RSP가 호출 전 16바이트 정렬 조건을 만족하는지 점검하세요.</p></div>
+    </section>
+
+    <section class="section" id="syscall">
+      <p class="eyebrow">07 / KERNEL INTERFACE</p><h2>Linux 시스템 호출</h2>
+      <p>시스템 호출은 일반 함수 호출과 별도 규약입니다. Linux x86-64에서 SYSCALL 명령어를 이용할 때 시스템 호출 번호는 RAX, 인자는 RDI·RSI·RDX·R10·R8·R9로 전달합니다. RAX에 반환값이 오며 RCX와 R11은 호출 과정에서 덮어써집니다.</p>
+      <div class="table-wrap"><table><thead><tr><th>역할</th><th>레지스터</th></tr></thead><tbody>
+        <tr><td>시스템 호출 번호</td><td>RAX</td></tr><tr><td>인자 1~6</td><td>RDI, RSI, RDX, R10, R8, R9</td></tr><tr><td>반환값</td><td>RAX</td></tr><tr><td>덮어써지는 레지스터</td><td>RCX, R11</td></tr>
+      </tbody></table></div>
+      <div class="code-card"><div class="code-head"><span>Linux x86-64 · write 후 종료</span><span>hello.asm</span></div><pre><code>bits 64
+default rel
+global _start
+
+section .rodata
+message: db "Hello from NASM", 10
+message_len equ $ - message
+
+section .text
+_start:
+    ; write(1, message, message_len)
+    mov eax, 1
+    mov edi, 1
+    lea rsi, [rel message]
+    mov edx, message_len
+    syscall
+
+    ; exit(0)
+    mov eax, 60
+    xor edi, edi
+    syscall
+
+section .note.GNU-stack noalloc noexec nowrite progbits</code></pre></div>
+      <p>시스템 호출 번호는 운영체제와 아키텍처에 종속됩니다. 위 번호는 Linux x86-64의 예이며, AArch64나 다른 운영체제에서 그대로 사용하면 안 됩니다. C 표준 라이브러리 함수의 호출 규약과 커널 시스템 호출 규약을 혼동하지 마세요.</p>
+    </section>
+
+    <section class="section" id="build">
+      <p class="eyebrow">08 / BUILD & INSPECTION</p><h2>어셈블과 링크</h2>
+      <p>NASM은 소스 파일을 ELF64 오브젝트로 만들고, 링커가 실행 파일을 만듭니다. 오브젝트 파일은 실행 파일 그 자체가 아닙니다. 심벌, 섹션, 기계어, 재배치(relocation) 정보 등을 포함해 다른 오브젝트 파일과 연결될 수 있는 중간 산출물입니다.</p>
+      <div class="code-card"><div class="code-head"><span>Linux x86-64 빌드</span><span>Shell</span></div><pre><code>nasm -f elf64 -g -F dwarf hello.asm -o hello.o
+ld -o hello hello.o
+./hello</code></pre></div>
+      <p>프로그램 진입점을 직접 정의하는 예제이므로 C 런타임의 main 함수 연결 과정은 거치지 않습니다. C 코드에서 호출할 함수를 만들었다면 GCC 또는 Clang으로 C 파일과 오브젝트 파일을 함께 링크하는 편이 일반적입니다.</p>
+      <div class="code-card"><div class="code-head"><span>오브젝트 파일 살펴보기</span><span>Shell</span></div><pre><code>readelf -hSW hello.o      # ELF 헤더와 섹션
+readelf -r hello.o        # 재배치 항목
+nm -n hello.o             # 심벌 목록
+objdump -drwC -Mintel hello.o  # 역어셈블과 재배치
+gdb ./hello               # 디버깅</code></pre></div>
+      <h3>흔한 오류</h3>
+      <ul class="list">
+        <li>오브젝트 형식이 다름: x86-64 ELF 오브젝트를 AArch64 링커에 전달할 수 없습니다.</li>
+        <li>심벌 이름이 일치하지 않음: C/C++ 코드에서 선언한 함수 이름과 어셈블리의 global 레이블을 확인합니다. C++ 이름 장식(name mangling)도 주의합니다.</li>
+        <li>재배치 오류: PIE 빌드에서 절대 주소를 사용했는지, RIP-relative 주소 지정이 필요한지 확인합니다.</li>
+        <li>스택 정렬 오류: 다른 함수를 호출하는 코드에서 ABI의 정렬 조건과 저장 레지스터 복구를 확인합니다.</li>
+      </ul>
+    </section>
+
+    <section class="section">
+      <p class="eyebrow">PRIMARY REFERENCES</p><h2>공식 문서</h2>
+      <div class="link-list">
+        <a href="https://www.nasm.us/doc/" target="_blank" rel="noopener noreferrer">NASM Documentation — 공식 문법·지시어·출력 형식 설명</a>
+        <a href="https://gitlab.com/x86-psABIs/x86-64-ABI" target="_blank" rel="noopener noreferrer">System V AMD64 ABI — 함수 호출 규약과 스택 규칙</a>
+        <a href="https://man7.org/linux/man-pages/man2/syscall.2.html" target="_blank" rel="noopener noreferrer">Linux syscall(2) — 아키텍처별 시스템 호출 인터페이스</a>
+      </div>
+    </section>
+    <footer class="footer"><a href="index.html">← Assembly Handbook</a><span>NASM · ELF64 · X86-64</span><a href="gas-x86-64.html">GNU as x86-64 →</a></footer>
+  </main>
+</body>
+</html>

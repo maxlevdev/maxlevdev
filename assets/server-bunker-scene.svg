@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" role="img" aria-labelledby="title desc">
+<title id="title">Underground server bunker</title><desc id="desc">A dark industrial server room with illuminated racks, a central workstation, cables and atmospheric warning lights.</desc>
+<defs>
+ <linearGradient id="bg" x2="0" y2="1"><stop stop-color="#10191c"/><stop offset=".55" stop-color="#172326"/><stop offset="1" stop-color="#080d10"/></linearGradient>
+ <linearGradient id="floor" x2="0" y2="1"><stop stop-color="#172326"/><stop offset="1" stop-color="#05090b"/></linearGradient>
+ <linearGradient id="rack" x2="1"><stop stop-color="#080d10"/><stop offset=".5" stop-color="#263437"/><stop offset="1" stop-color="#090e11"/></linearGradient>
+ <linearGradient id="screen" x2="0" y2="1"><stop stop-color="#193f46"/><stop offset="1" stop-color="#081719"/></linearGradient>
+ <radialGradient id="glow"><stop stop-color="#47c7c4" stop-opacity=".35"/><stop offset="1" stop-color="#47c7c4" stop-opacity="0"/></radialGradient>
+ <pattern id="holes" width="18" height="18" patternUnits="userSpaceOnUse"><circle cx="4" cy="4" r="1.4" fill="#66817f" opacity=".55"/></pattern>
+ <filter id="blur"><feGaussianBlur stdDeviation="34"/></filter>
+</defs>
+<rect width="1600" height="1000" fill="url(#bg)"/><ellipse cx="800" cy="480" rx="680" ry="380" fill="url(#glow)"/>
+<path d="M0 0H1600V170L1250 255H350L0 165Z" fill="#0b1215"/><path d="M0 165L350 255H1250L1600 165" fill="none" stroke="#435254" stroke-width="8"/>
+<g opacity=".7" stroke="#566568" stroke-width="5"><path d="M120 0V178M330 0V235M1270 0V235M1480 0V178"/><path d="M0 90H1600M0 130H1600"/></g>
+<g fill="#ff4b43" opacity=".85"><rect x="230" y="120" width="38" height="8" rx="4"/><rect x="1325" y="120" width="38" height="8" rx="4"/></g>
+<!-- server banks -->
+<g>
+ <g transform="translate(35 215)"><rect width="320" height="570" rx="8" fill="url(#rack)" stroke="#526365" stroke-width="5"/><rect x="18" y="20" width="284" height="530" fill="url(#holes)"/>
+  <g fill="#10191c" stroke="#53686a" stroke-width="3"><rect x="30" y="42" width="260" height="76"/><rect x="30" y="132" width="260" height="76"/><rect x="30" y="222" width="260" height="76"/><rect x="30" y="312" width="260" height="76"/><rect x="30" y="402" width="260" height="76"/></g>
+  <g fill="#53c7a5"><circle cx="56" cy="78" r="5"/><circle cx="56" cy="168" r="5"/><circle cx="56" cy="258" r="5"/><circle cx="56" cy="348" r="5"/><circle cx="56" cy="438" r="5"/></g><g fill="#e0a34c"><circle cx="78" cy="78" r="4"/><circle cx="78" cy="168" r="4"/><circle cx="78" cy="258" r="4"/><circle cx="78" cy="348" r="4"/><circle cx="78" cy="438" r="4"/></g>
+ </g>
+ <g transform="translate(1245 215)"><rect width="320" height="570" rx="8" fill="url(#rack)" stroke="#526365" stroke-width="5"/><rect x="18" y="20" width="284" height="530" fill="url(#holes)"/>
+  <g fill="#10191c" stroke="#53686a" stroke-width="3"><rect x="30" y="42" width="260" height="76"/><rect x="30" y="132" width="260" height="76"/><rect x="30" y="222" width="260" height="76"/><rect x="30" y="312" width="260" height="76"/><rect x="30" y="402" width="260" height="76"/></g>
+  <g fill="#53c7a5"><circle cx="56" cy="78" r="5"/><circle cx="56" cy="168" r="5"/><circle cx="56" cy="258" r="5"/><circle cx="56" cy="348" r="5"/><circle cx="56" cy="438" r="5"/></g><g fill="#e0a34c"><circle cx="78" cy="78" r="4"/><circle cx="78" cy="168" r="4"/><circle cx="78" cy="258" r="4"/><circle cx="78" cy="348" r="4"/><circle cx="78" cy="438" r="4"/></g>
+ </g>
+</g>
+<!-- central control desk -->
+<path d="M480 540L1120 540L1190 725H410Z" fill="#0a1114" stroke="#435558" stroke-width="5"/><path d="M530 560H1070L1110 685H490Z" fill="#172629" stroke="#53686a" stroke-width="3"/>
+<g transform="translate(570 365)"><path d="M0 0H460L430 180H30Z" fill="#080f12" stroke="#607577" stroke-width="7"/><path d="M20 18H440L415 155H45Z" fill="url(#screen)"/>
+ <g fill="none" stroke="#59d4ce" stroke-width="3" opacity=".9"><path d="M55 112L100 76L140 96L185 50L225 82L270 42L310 72L370 34"/><path d="M60 130H390M60 42H390" opacity=".25"/><path d="M75 55V140M145 55V140M215 55V140M285 55V140M355 55V140" opacity=".2"/></g>
+ <g fill="#e7b35d"><rect x="62" y="25" width="68" height="5"/><rect x="145" y="25" width="42" height="5"/><rect x="202" y="25" width="85" height="5"/></g>
+</g>
+<path d="M0 785L410 725H1190L1600 785V1000H0Z" fill="url(#floor)"/><path d="M0 785L410 725H1190L1600 785" fill="none" stroke="#4e6264" stroke-width="5"/>
+<g opacity=".4" stroke="#4e7777" stroke-width="3"><path d="M800 730L800 1000M600 745L450 1000M1000 745L1150 1000M400 780L160 1000M1200 780L1440 1000"/></g>
+<ellipse cx="800" cy="845" rx="430" ry="90" fill="#48bfc0" opacity=".13" filter="url(#blur)"/>
+<g fill="#d7a15c"><rect x="775" y="205" width="50" height="8" rx="4"/><rect x="770" y="220" width="60" height="3" opacity=".5"/></g>
+<g fill="#e34f47"><circle cx="1530" cy="90" r="7"/><circle cx="70" cy="90" r="7"/></g>
+<text x="800" y="945" text-anchor="middle" fill="#8ea6a5" opacity=".55" font-family="monospace" font-size="18" letter-spacing="8">SYSTEMS CONTROL // SECTOR B-7</text>
+</svg>

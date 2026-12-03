@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="System V AMD64 및 AAPCS64 호출 규약, 오브젝트 파일, 링크와 어셈블리 디버깅을 설명하는 참고서.">
+  <title>ABI & Toolchain · Assembly Handbook</title>
+  <link rel="icon" href="../../assets/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assembly.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="../../index.html"><span class="brand-mark">E.</span><span>MAXLEVDEV<br>ENGINEERING</span></a>
+    <div class="topbar-center"><span>04 / ABI · TOOLCHAIN</span><strong>Calling Convention and Build Flow</strong></div>
+    <a class="top-link" href="index.html">Assembly 목차 ↗</a>
+  </header>
+  <main class="shell">
+    <section class="hero" id="start">
+      <div class="breadcrumb"><a href="index.html">ASSEMBLY HANDBOOK</a> / ABI &amp; TOOLCHAIN</div>
+      <p class="eyebrow">BINARY INTERFACE · OBJECT FILES · DEBUGGING</p>
+      <h1>ABI &amp;<br><em>Toolchain.</em></h1>
+      <p class="lead">어셈블리 함수가 C/C++ 코드와 연결되려면 명령어 문법만 맞는 것으로는 충분하지 않습니다. 인자 전달, 레지스터 보존, 스택 정렬, 심벌과 재배치 규칙을 ABI(Application Binary Interface)에 맞춰야 합니다. 이 장은 x86-64와 AArch64의 기본 규약 및 빌드·검증 흐름을 비교합니다.</p>
+      <div class="hero-meta"><span>ABI 01<b>System V AMD64</b></span><span>ABI 02<b>AAPCS64</b></span><span>ARTIFACT<b>ELF object / executable</b></span></div>
+      <div class="callout"><strong>가장 먼저 기억할 점</strong><p>함수 호출 규약과 운영체제 시스템 호출 규약은 다릅니다. C 함수에 인자를 전달하는 레지스터와 커널에 시스템 호출 번호·인자를 전달하는 레지스터를 같은 표로 외우면 오류가 생깁니다.</p></div>
+    </section>
+
+    <section class="contents">
+      <h2>목차</h2>
+      <div class="toc-grid">
+        <a class="toc-card" href="#abi"><span>01</span><strong>ABI의 역할</strong><p>ISA, ABI, object format, calling convention</p></a>
+        <a class="toc-card" href="#sysv"><span>02</span><strong>System V AMD64</strong><p>x86-64 인자 레지스터, 보존 규칙, 스택</p></a>
+        <a class="toc-card" href="#aapcs"><span>03</span><strong>AAPCS64</strong><p>AArch64 인자·결과 레지스터와 보존 규칙</p></a>
+        <a class="toc-card" href="#syscall"><span>04</span><strong>시스템 호출 ABI</strong><p>함수 ABI와 커널 인터페이스를 구별</p></a>
+        <a class="toc-card" href="#objects"><span>05</span><strong>오브젝트 파일 이해</strong><p>ELF, 섹션, 심벌, relocation</p></a>
+        <a class="toc-card" href="#toolchain"><span>06</span><strong>빌드와 디버깅</strong><p>어셈블, 링크, 검사, 디버거</p></a>
+        <a class="toc-card" href="#termux"><span>07</span><strong>ARM64 Termux 환경</strong><p>네이티브 AArch64와 x86-64 교차 대상</p></a>
+      </div>
+    </section>
+
+    <section class="section" id="abi">
+      <p class="eyebrow">01 / CONTRACT</p><h2>ABI란 무엇인가?</h2>
+      <p>ISA(Instruction Set Architecture)는 프로세서가 이해하는 명령어와 레지스터, 메모리 접근 모델을 정의합니다. ABI는 별도로 컴파일된 코드가 함께 실행되기 위해 지켜야 하는 바이너리 수준의 약속입니다. 함수 인자와 반환값, 레지스터 보존, 스택 프레임, 심벌 이름, 자료형 배치, 재배치 방식 등이 ABI에 포함됩니다.</p>
+      <div class="table-wrap"><table><thead><tr><th>계층</th><th>답하는 질문</th><th>예</th></tr></thead><tbody>
+        <tr><td>ISA</td><td>CPU가 어떤 명령어를 실행하는가?</td><td>x86-64, AArch64</td></tr>
+        <tr><td>Assembler syntax</td><td>명령어를 소스에 어떻게 표기하는가?</td><td>NASM Intel, GAS AT&amp;T, GAS A64</td></tr>
+        <tr><td>Object format</td><td>기계어와 심벌·재배치 정보를 어떻게 저장하는가?</td><td>ELF64</td></tr>
+        <tr><td>ABI</td><td>함수와 실행 환경이 어떤 약속으로 연결되는가?</td><td>System V AMD64, AAPCS64</td></tr>
+        <tr><td>OS interface</td><td>커널 서비스를 어떤 규약으로 요청하는가?</td><td>Linux system call ABI</td></tr>
+      </tbody></table></div>
+      <div class="note"><strong>호환성 판단</strong><p>두 프로그램이 같은 CPU 명령어를 사용해도 OS, 실행 파일 형식, 데이터 모델, ABI가 다르면 바로 연결하거나 실행할 수 없을 수 있습니다. “64비트”라는 사실 하나만으로 바이너리 호환성을 판단하지 마세요.</p></div>
+    </section>
+
+    <section class="section" id="sysv">
+      <p class="eyebrow">02 / X86-64 ABI</p><h2>System V AMD64 ABI</h2>
+      <p>Linux의 일반적인 x86-64 사용자 공간 함수 호출은 System V AMD64 ABI를 따릅니다. 정수·포인터 계열 인자의 앞 여섯 개는 레지스터로 전달합니다. 인자가 더 많거나 복합 자료형인 경우에는 자료형 분류에 따라 스택 또는 여러 레지스터가 사용될 수 있으므로 아래 표는 기본 정수 인자 중심의 요약입니다.</p>
+      <div class="table-wrap"><table><thead><tr><th>역할</th><th>레지스터</th><th>설명</th></tr></thead><tbody>
+        <tr><td>정수 인자 1–6</td><td>RDI, RSI, RDX, RCX, R8, R9</td><td>일반 정수·포인터 인자의 기본 전달 순서</td></tr>
+        <tr><td>정수 반환값</td><td>RAX</td><td>일반적인 정수·포인터 결과</td></tr>
+        <tr><td>Caller-saved</td><td>RAX, RCX, RDX, RSI, RDI, R8–R11</td><td>호출된 함수가 변경할 수 있음</td></tr>
+        <tr><td>Callee-saved</td><td>RBX, RBP, R12–R15</td><td>사용한 함수가 원래 값을 복구해야 함</td></tr>
+        <tr><td>스택 포인터</td><td>RSP</td><td>호출 전후 스택 상태를 올바르게 복구</td></tr>
+        <tr><td>부동소수점 인자</td><td>XMM0–XMM7</td><td>기본 scalar float 인자 전달에 사용</td></tr>
+      </tbody></table></div>
+      <h3>스택 정렬</h3>
+      <p>일반적인 함수 호출 직전에는 스택이 16바이트 정렬되어야 합니다. CALL은 반환 주소 8바이트를 스택에 넣으므로, 함수 진입 시점에는 RSP + 8이 16의 배수인 형태가 됩니다. 따라서 함수 안에서 다른 함수를 호출할 때는 프롤로그·지역 공간·저장 레지스터를 고려해 정렬을 맞춰야 합니다.</p>
+      <h3>Red zone</h3>
+      <p>System V AMD64 사용자 공간 ABI에는 RSP 아래 128바이트의 red zone이 정의되어 있습니다. 일부 leaf function은 스택 포인터를 이동하지 않고 임시 데이터를 둘 수 있습니다. 다만 커널 코드나 인터럽트·특수 실행 환경에 이를 일반화하면 안 됩니다.</p>
+      <div class="note"><strong>Windows x64와 다름</strong><p>Windows x64의 기본 정수 인자 레지스터는 RCX, RDX, R8, R9이며 호출자가 마련하는 32바이트 shadow space 규칙도 있습니다. NASM의 Intel 표기는 같아도 호출 규약은 다릅니다.</p></div>
+    </section>
+
+    <section class="section" id="aapcs">
+      <p class="eyebrow">03 / AARCH64 ABI</p><h2>AAPCS64</h2>
+      <p>AAPCS64는 Arm 64비트 아키텍처의 함수 호출 표준입니다. 기본 정수·포인터 인자는 X0~X7을 이용하고, 부동소수점 및 SIMD 인자는 V0~V7 계열로 전달합니다. 실제 인자 배치는 자료형과 크기, 복합 자료형 여부에 따라 달라질 수 있습니다.</p>
+      <div class="table-wrap"><table><thead><tr><th>역할</th><th>레지스터</th><th>설명</th></tr></thead><tbody>
+        <tr><td>정수 인자 1–8</td><td>X0–X7</td><td>기본 정수·포인터 인자</td></tr>
+        <tr><td>정수 반환값</td><td>X0</td><td>일반적인 정수·포인터 결과</td></tr>
+        <tr><td>부동소수점·SIMD 인자/결과</td><td>V0–V7</td><td>자료형 분류에 따른 전달</td></tr>
+        <tr><td>간접 결과 주소</td><td>X8</td><td>큰 복합 반환값을 저장할 위치를 전달하는 용도</td></tr>
+        <tr><td>Caller-saved 임시</td><td>X9–X15</td><td>호출 이후 값이 유지된다고 가정하면 안 됨</td></tr>
+        <tr><td>IP0 / IP1</td><td>X16–X17</td><td>호출 또는 linker veneer에서 덮어쓸 수 있음</td></tr>
+        <tr><td>Platform register</td><td>X18</td><td>플랫폼별 예약 목적이 있을 수 있으므로 사용 전에 ABI 확인</td></tr>
+        <tr><td>Callee-saved</td><td>X19–X29</td><td>수정했다면 함수 종료 전 원래 값 복구</td></tr>
+        <tr><td>Link register</td><td>X30 (LR)</td><td>BL이 복귀 주소를 기록하며, 중첩 호출 전에 보존이 필요할 수 있음</td></tr>
+        <tr><td>Stack pointer</td><td>SP</td><td>callee-saved이며 공개 인터페이스와 SP 기반 메모리 접근에서 16바이트 정렬 유지</td></tr>
+      </tbody></table></div>
+      <p>V8~V15는 AAPCS64에서 하위 64비트 부분을 보존해야 하는 규칙이 있습니다. SIMD 레지스터 전체가 무조건 caller-saved라고 생각하거나, 반대로 상위 비트까지 모두 보존된다고 가정하지 마세요.</p>
+      <h3>BL과 LR</h3>
+      <p>AArch64의 BL 명령어는 복귀 주소를 X30(LR)에 기록합니다. 함수를 호출하는 함수가 기존 LR 값을 잃지 않으려면 스택이나 다른 보존 위치에 저장해야 합니다. 호출이 없는 leaf function은 LR을 저장하지 않고 RET로 복귀할 수 있습니다.</p>
+      <div class="code-card"><div class="code-head"><span>LR과 프레임 포인터 저장</span><span>AAPCS64 스타일</span></div><pre><code>function:
+    stp x29, x30, [sp, #-16]!
+    mov x29, sp
+
+    // 본문에서 다른 함수 호출 가능
+
+    ldp x29, x30, [sp], #16
+    ret</code></pre></div>
+      <div class="note"><strong>레지스터는 관례가 아니라 계약</strong><p>함수가 보존해야 하는 레지스터를 임의로 덮어쓰면, 어셈블리 함수 자체는 실행되더라도 호출자 쪽 코드가 깨질 수 있습니다. C/C++ 코드와 연결하기 전에 해당 플랫폼의 ABI 표를 확인하세요.</p></div>
+    </section>
+
+    <section class="section" id="syscall">
+      <p class="eyebrow">04 / SYSTEM CALL ABI</p><h2>함수 호출과 시스템 호출은 다릅니다.</h2>
+      <p>일반 함수 호출은 프로그램의 ABI 규약에 따라 실행됩니다. 시스템 호출은 사용자 프로그램이 커널에 서비스를 요청하기 위한 아키텍처·운영체제별 인터페이스입니다. 같은 아키텍처에서도 두 규약의 인자 레지스터가 다를 수 있습니다.</p>
+      <div class="table-wrap"><table><thead><tr><th>항목</th><th>Linux x86-64 syscall</th><th>Linux AArch64 syscall</th></tr></thead><tbody>
+        <tr><td>시스템 호출 번호</td><td>RAX</td><td>X8</td></tr>
+        <tr><td>인자 1–6</td><td>RDI, RSI, RDX, R10, R8, R9</td><td>X0–X5</td></tr>
+        <tr><td>반환값</td><td>RAX</td><td>X0</td></tr>
+        <tr><td>명령어</td><td>SYSCALL</td><td>SVC #0</td></tr>
+      </tbody></table></div>
+      <p>x86-64 syscall의 네 번째 인자가 RCX가 아니라 R10인 이유는 SYSCALL 명령어가 RCX와 R11을 특수하게 사용하기 때문입니다. 이 표는 Linux 커널 인터페이스에 한정되며 macOS, Windows, bare-metal 환경에 그대로 적용할 수 없습니다.</p>
+      <div class="code-card"><div class="code-head"><span>형태만 비교</span><span>Linux system call</span></div><pre><code>; Linux x86-64
+mov eax, syscall_number
+; args: rdi, rsi, rdx, r10, r8, r9
+syscall
+
+// Linux AArch64
+mov x8, #syscall_number
+// args: x0, x1, x2, x3, x4, x5
+svc #0</code></pre></div>
+      <div class="note"><strong>번호는 표준 명령어가 아닙니다.</strong><p>시스템 호출 번호는 운영체제와 아키텍처에 따라 정해집니다. 숫자를 코드에 고정하기 전에 대상 시스템의 공식 헤더와 문서를 확인하세요.</p></div>
+    </section>
+
+    <section class="section" id="objects">
+      <p class="eyebrow">05 / OBJECT FILE</p><h2>ELF 오브젝트 파일의 구조</h2>
+      <p>어셈블러가 만든 오브젝트 파일은 기계어만 모아 놓은 단순한 바이너리가 아닙니다. 링커가 여러 파일을 연결할 수 있도록 섹션, 심벌 테이블, 재배치 정보, 디버그 정보 등을 함께 담습니다.</p>
+      <div class="table-wrap"><table><thead><tr><th>구성 요소</th><th>역할</th></tr></thead><tbody>
+        <tr><td>.text</td><td>실행할 기계어 코드</td></tr>
+        <tr><td>.rodata</td><td>주로 읽기 전용 상수 데이터</td></tr>
+        <tr><td>.data</td><td>초기값이 있는 변경 가능한 데이터</td></tr>
+        <tr><td>.bss</td><td>초기화되지 않은 전역·정적 저장 공간</td></tr>
+        <tr><td>.symtab</td><td>링커·분석에 쓰이는 심벌 정보</td></tr>
+        <tr><td>.strtab</td><td>심벌 이름 문자열</td></tr>
+        <tr><td>.rela.text 등</td><td>링커가 주소·심벌 참조를 보정할 재배치 정보</td></tr>
+        <tr><td>.debug_*</td><td>디버거가 소스와 기계어를 연결하는 정보</td></tr>
+      </tbody></table></div>
+      <p>소스 파일에서 외부 심벌의 주소를 참조할 때, 최종 주소는 아직 결정되지 않았을 수 있습니다. 이때 어셈블러는 재배치 항목을 기록하고, 링커가 여러 오브젝트를 배치하면서 참조 위치를 보정합니다.</p>
+      <div class="code-card"><div class="code-head"><span>오브젝트 검사 명령</span><span>Binutils</span></div><pre><code>file module.o
+readelf -hSW module.o
+readelf -s module.o
+readelf -r module.o
+nm -n module.o</code></pre></div>
+    </section>
+
+    <section class="section" id="toolchain">
+      <p class="eyebrow">06 / BUILD PIPELINE</p><h2>빌드와 디버깅 흐름</h2>
+      <p>저수준 프로그램의 빌드 과정은 소스 작성, 어셈블, 링크, 실행·검증 단계로 볼 수 있습니다. 각 단계의 산출물을 남기면 오류가 문법, 오브젝트 형식, 심벌 연결, 실행 환경 중 어디서 발생했는지 분리하기 쉽습니다.</p>
+      <div class="table-wrap"><table><thead><tr><th>단계</th><th>입력</th><th>도구 예시</th><th>산출물</th></tr></thead><tbody>
+        <tr><td>Assemble</td><td>.asm / .s</td><td>nasm, as, clang -c</td><td>.o 오브젝트 파일</td></tr>
+        <tr><td>Compile</td><td>.c / .cpp</td><td>gcc, clang++</td><td>.o 오브젝트 파일</td></tr>
+        <tr><td>Link</td><td>여러 .o 및 라이브러리</td><td>ld, gcc, clang</td><td>실행 파일 또는 공유 라이브러리</td></tr>
+        <tr><td>Inspect</td><td>.o / 실행 파일</td><td>readelf, nm, objdump</td><td>구조·심벌·명령어 확인 결과</td></tr>
+        <tr><td>Debug</td><td>디버그 정보가 포함된 바이너리</td><td>gdb, lldb</td><td>레지스터·스택·실행 위치 분석</td></tr>
+      </tbody></table></div>
+      <div class="code-card"><div class="code-head"><span>NASM x86-64 샘플 빌드</span><span>Linux x86-64</span></div><pre><code>nasm -f elf64 -g -F dwarf module.asm -o module.o
+gcc -g main.c module.o -o demo
+file demo
+objdump -drwC -Mintel module.o
+gdb ./demo</code></pre></div>
+      <div class="code-card"><div class="code-head"><span>GNU as AArch64 샘플 빌드</span><span>AArch64 target</span></div><pre><code>as -o module.o module.s
+gcc -g main.c module.o -o demo
+file demo
+objdump -dr module.o
+readelf -hSWr module.o</code></pre></div>
+      <p>링커를 직접 호출하는 것보다 C/C++ 컴파일러 드라이버로 링크하는 편이 일반적으로 안전합니다. 컴파일러 드라이버가 대상 C 런타임과 시작 파일, 기본 라이브러리, 링커 옵션을 함께 구성하기 때문입니다. _start를 직접 정의하는 독립 프로그램은 다른 링크 구성이 필요합니다.</p>
+    </section>
+
+    <section class="section" id="termux">
+      <p class="eyebrow">07 / ANDROID ARM64 WORKFLOW</p><h2>ARM64 Termux에서 작업할 때</h2>
+      <p>ARM64 Android 기기의 Termux는 AArch64 환경입니다. 따라서 AArch64 어셈블리 소스를 네이티브 대상으로 조립하고 링크하는 실험을 진행할 수 있습니다. 다만 Android/Bionic ABI와 GNU/Linux glibc ABI, 시스템 라이브러리의 차이를 고려해야 합니다.</p>
+      <div class="code-card"><div class="code-head"><span>환경 확인</span><span>Termux</span></div><pre><code>uname -m
+clang -v
+as --version
+nasm -v
+file ./program</code></pre></div>
+      <p>NASM이 x86-64 ELF 오브젝트를 생성할 수 있다는 사실과 그 파일을 ARM64 Android에서 실행할 수 있다는 사실은 전혀 다릅니다. NASM으로 만든 x86-64 오브젝트는 x86-64 대상입니다. ARM64 기기에서는 실행할 수 없으며, 다른 아키텍처 실행을 위한 별도 에뮬레이션 환경과 대상 사용자 공간이 필요합니다.</p>
+      <div class="note"><strong>실습 권장 순서</strong><p>Termux에서는 GNU as/Clang으로 AArch64 함수를 작성하고 C/C++ 코드와 연결해 보는 것이 자연스럽습니다. NASM 문법 실습은 x86-64 오브젝트를 생성·분석하는 단계까지 분리하고, 실제 실행은 x86-64 시스템에서 검증합니다.</p></div>
+      <h3>실행 결과를 검증할 때</h3>
+      <ul class="list">
+        <li><code>file</code>로 대상 아키텍처와 ELF 종류를 확인합니다.</li>
+        <li><code>readelf -h</code>로 ELF Machine 항목을 확인합니다.</li>
+        <li><code>objdump -d</code>로 대상 아키텍처의 명령어가 맞는지 검사합니다.</li>
+        <li>링크가 성공했더라도 실행 파일의 동적 로더와 시스템 라이브러리가 현재 환경과 일치하는지 확인합니다.</li>
+      </ul>
+    </section>
+
+    <section class="section">
+      <p class="eyebrow">PRIMARY REFERENCES</p><h2>공식 규격과 도구 문서</h2>
+      <div class="link-list">
+        <a href="https://gitlab.com/x86-psABIs/x86-64-ABI" target="_blank" rel="noopener noreferrer">System V AMD64 ABI — x86-64 함수 호출·스택·자료형 규칙</a>
+        <a href="https://github.com/ARM-software/abi-aa/blob/main/aapcs64/aapcs64.rst" target="_blank" rel="noopener noreferrer">Arm ABI — AAPCS64 공식 규격</a>
+        <a href="https://sourceware.org/binutils/docs/as.html" target="_blank" rel="noopener noreferrer">GNU Binutils — GNU assembler 공식 매뉴얼</a>
+        <a href="https://man7.org/linux/man-pages/man2/syscall.2.html" target="_blank" rel="noopener noreferrer">Linux syscall(2) — 아키텍처별 syscall 인자 규칙</a>
+      </div>
+    </section>
+    <footer class="footer"><a href="index.html">← Assembly Handbook</a><span>ABI · ELF · LINKER · DEBUGGER</span><a href="nasm-x86-64.html">NASM x86-64 →</a></footer>
+  </main>
+</body>
+</html>
