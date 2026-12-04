@@ -92,7 +92,7 @@ A practical handbook covering containers, iterators, algorithms, container adapt
 ### 04 — Assembly Language Handbook
 **x86-64 and AArch64**
 
-A structured reference to NASM and GNU assembler syntax, including registers, memory operands, calling conventions, object files, linking, and debugging.
+A structured reference to NASM and GNU assembler syntax for x86-64 and AArch64, including registers, addressing, ABI, ELF and relocation, CPU execution theory, memory ordering, SIMD, security hardening, debugging, and reproducible performance analysis.
 
 [Explore the handbook →](https://maxlevdev.github.io/maxlevdev/handbook/assembly/)
 
