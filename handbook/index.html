@@ -21,7 +21,7 @@
   <div class="layout">
     <div class="drawer-backdrop" id="drawerBackdrop" hidden></div>
     <aside class="sidebar" id="sidebar" aria-label="핸드북 목차" aria-hidden="true" inert>
-      <div class="drawer-heading"><div class="side-label">CONTENTS <span>00—09</span></div><button class="drawer-close" id="drawerClose" type="button" aria-label="목차 닫기">×</button></div>
+      <div class="drawer-heading"><div class="side-label">CONTENTS <span>00—14</span></div><button class="drawer-close" id="drawerClose" type="button" aria-label="목차 닫기">×</button></div>
       <label class="search-wrap"><span aria-hidden="true">⌕</span><input id="search" type="search" placeholder="문서 검색..." autocomplete="off" aria-label="문서 검색"><kbd>/</kbd></label>
       <nav id="toc">
         <a class="toc-link active" href="#start"><span>00</span> 시작하기</a>
@@ -34,6 +34,11 @@
         <a class="toc-link" href="#complexity"><span>07</span> 복잡도와 선택</a>
         <a class="toc-link" href="#safety"><span>08</span> 무효화와 안전성</a>
         <a class="toc-link" href="#practice"><span>09</span> 실전 패턴</a>
+        <a class="toc-link" href="#lifetime"><span>10</span> 객체 수명과 소유권</a>
+        <a class="toc-link" href="#value-semantics"><span>11</span> 값 범주와 이동 의미론</a>
+        <a class="toc-link" href="#concurrency"><span>12</span> 동시성과 메모리 모델</a>
+        <a class="toc-link" href="#allocation"><span>13</span> 메모리 자원과 성능</a>
+        <a class="toc-link" href="#diagnostics"><span>14</span> 예외 안전성과 진단</a>
       </nav>
       <div class="sidebar-note"><span class="note-dot"></span><span>REFERENCE EDITION<br>C++20 / C++23 중심</span></div>
     </aside>
@@ -204,6 +209,164 @@ for (int i = 0; i &lt; 1000; ++i) {
         <h3>4. 컴파일러 경고와 테스트를 활용</h3><p>경고를 활성화하고, 경계 조건·빈 컨테이너·중복 키·대량 입력·무효화 상황을 테스트합니다. 표준 라이브러리를 사용한다고 해서 프로그램의 논리 오류까지 자동으로 방지되는 것은 아닙니다.</p>
         <div class="callout end-callout"><strong>마무리 체크</strong><ul class="check-list"><li>요구되는 반복자 category를 확인했는가?</li><li>시간·공간 복잡도와 최악의 경우를 이해했는가?</li><li>반복자·참조 무효화 가능성을 검토했는가?</li><li>원본 데이터와 view의 수명을 확인했는가?</li><li>실제 입력 조건으로 테스트했는가?</li></ul></div>
       </section>
+
+
+      <section class="chapter searchable" id="lifetime">
+        <div class="chapter-head"><span class="chapter-no">10</span><div><p class="eyebrow">OBJECT MODEL</p><h2>객체 수명과 소유권</h2><p class="chapter-lead">메모리에 공간이 있다는 사실과 그곳에 C++ 객체가 살아 있다는 사실은 다릅니다.</p></div></div>
+        <p>C++에서 객체(object)는 저장 공간(storage), 타입(type), 수명(lifetime)을 함께 고려해야 합니다. 객체의 수명은 필요한 저장 공간이 확보되고 초기화가 완료된 시점에 시작하며, 소멸 과정이 끝나거나 저장 공간이 재사용·해제되는 조건에 따라 종료됩니다. 포인터가 어떤 주소를 갖고 있다고 해서 그 주소의 객체를 언제나 안전하게 사용할 수 있는 것은 아닙니다.</p>
+        <div class="table-wrap"><table><thead><tr><th>개념</th><th>핵심 질문</th><th>대표 예</th></tr></thead><tbody>
+          <tr><td>Storage duration</td><td>저장 공간은 어느 범위에서 유지되는가?</td><td>automatic, static, thread, dynamic</td></tr>
+          <tr><td>Object lifetime</td><td>그 저장 공간의 객체가 언제 유효한가?</td><td>생성자 완료부터 소멸 종료까지</td></tr>
+          <tr><td>Ownership</td><td>누가 자원을 해제할 책임을 갖는가?</td><td><code>unique_ptr</code>, 컨테이너</td></tr>
+          <tr><td>Borrowing</td><td>누가 소유하지 않고 잠시 접근하는가?</td><td>참조, 포인터, <code>span</code></td></tr>
+        </tbody></table></div>
+        <h3>RAII: 수명에 자원 관리를 연결하기</h3>
+        <p>RAII(Resource Acquisition Is Initialization)는 자원 획득을 객체 초기화에 연결하고, 객체의 소멸 시점에 자원을 자동으로 반환하는 설계 방식입니다. 메모리뿐 아니라 파일, 잠금, 소켓 등에도 적용됩니다. 생성자와 소멸자의 수명 규칙을 활용하므로 예외가 발생해도 이미 생성된 지역 객체의 소멸자가 호출됩니다.</p>
+        <div class="code-card"><div class="code-head"><span>소유권이 분명한 동적 객체</span><span>C++14</span></div><pre><code>#include &lt;memory&gt;
+
+struct Node {
+    int value{};
+};
+
+auto node = std::make_unique&lt;Node>();
+node-&gt;value = 42;
+
+// node가 스코프를 벗어나면 소유한 Node가 자동으로 파괴</code></pre></div>
+        <h3>소유권과 비소유 접근</h3>
+        <p><code>unique_ptr</code>은 단독 소유를 표현하고 복사할 수 없으며 이동할 수 있습니다. <code>shared_ptr</code>은 공유 소유가 정말 필요한 경우 참조 카운트를 통해 수명을 관리합니다. 단순히 편리하다는 이유로 모든 객체를 <code>shared_ptr</code>로 만들면 소유 관계가 불명확해지고 순환 참조가 발생할 수 있습니다. 비소유 접근에는 참조, 원시 포인터, <code>span</code> 등 목적에 맞는 표현을 선택하세요.</p>
+        <div class="note"><strong>수명 안전 체크</strong><p>반환한 참조가 가리키는 객체는 함수 종료 뒤에도 살아 있는가? 컨테이너 재할당으로 포인터가 무효화되지 않는가? 비동기 작업이 끝날 때까지 참조 대상이 유지되는가? 이 세 가지를 먼저 확인하세요.</p></div>
+      </section>
+
+      <section class="chapter searchable" id="value-semantics">
+        <div class="chapter-head"><span class="chapter-no">11</span><div><p class="eyebrow">VALUE CATEGORIES</p><h2>값 범주와 이동 의미론</h2><p class="chapter-lead">복사와 이동은 성능 최적화만이 아니라 객체 자원의 전달 방식입니다.</p></div></div>
+        <p>C++ 표현식은 값 범주(value category)를 가집니다. 가장 많이 쓰는 구분은 lvalue, xvalue, prvalue입니다. 이름이 붙은 객체를 가리키는 일반 표현식은 대개 lvalue이며, 곧 사라질 객체의 자원을 넘기는 데 적합한 표현은 xvalue, 값을 계산해 초기화하는 표현은 prvalue인 경우가 많습니다.</p>
+        <div class="table-wrap"><table><thead><tr><th>범주</th><th>핵심 의미</th><th>예</th></tr></thead><tbody>
+          <tr><td>lvalue</td><td>식별 가능한 지속 객체를 가리키는 표현</td><td><code>value</code>, <code>*ptr</code></td></tr>
+          <tr><td>xvalue</td><td>자원을 이전할 수 있는 만료 단계의 객체 표현</td><td><code>std::move(value)</code></td></tr>
+          <tr><td>prvalue</td><td>값을 계산해 초기화에 사용하는 순수 rvalue</td><td><code>42</code>, <code>make_value()</code></td></tr>
+        </tbody></table></div>
+        <h3>std::move가 실제로 하는 일</h3>
+        <p><code>std::move</code> 자체가 자원을 옮기지는 않습니다. 표현식을 이동 가능한 형태로 캐스팅하고, 이후 선택된 이동 생성자나 이동 대입 연산자가 실제 자원 이전을 수행합니다. 이동 후 객체는 여전히 유효하지만, 해당 타입이 문서화한 상태 외의 특정 값을 가정해서는 안 됩니다. 표준 라이브러리 타입은 보통 유효하지만 값이 지정되지 않은 상태(valid but unspecified state)를 보장합니다.</p>
+        <div class="code-card"><div class="code-head"><span>이동으로 소유권 전달</span><span>C++11</span></div><pre><code>#include &lt;string&gt;
+#include &lt;utility&gt;
+
+std::string source = "packet buffer";
+std::string destination = std::move(source);
+
+// destination은 전달된 문자열 값을 보유
+// source는 파괴하거나 새 값 대입할 수 있지만 이전 문자열을 가정하지 않음</code></pre></div>
+        <h3>Rule of Zero 우선</h3>
+        <p>클래스가 직접 자원을 관리하지 않고 <code>std::vector</code>, <code>std::string</code>, 스마트 포인터처럼 이미 수명이 관리되는 멤버를 사용한다면 복사·이동·소멸 함수를 직접 작성하지 않는 Rule of Zero를 우선합니다. 직접 파일 핸들이나 원시 메모리를 소유할 때만 Rule of Five를 검토하고, 복사 허용 여부와 이동 후 상태를 명시적으로 설계하세요.</p>
+        <div class="note"><strong>주의</strong><p><code>const T</code> 객체는 일반적인 <code>T&amp;&amp;</code> 이동 생성자에 바로 바인딩되지 않는 경우가 많아 복사로 이어질 수 있습니다. 이름이 있는 rvalue-reference 매개변수 표현식은 그 자체로 lvalue입니다. 필요할 때 <code>std::move</code> 또는 <code>std::forward</code>를 정확히 사용하세요.</p></div>
+      </section>
+
+      <section class="chapter searchable" id="concurrency">
+        <div class="chapter-head"><span class="chapter-no">12</span><div><p class="eyebrow">C++ MEMORY MODEL</p><h2>동시성과 메모리 모델</h2><p class="chapter-lead">여러 실행 흐름이 같은 객체에 접근할 때는 순서와 동기화가 프로그램의 정확성을 결정합니다.</p></div></div>
+        <p>C++ 메모리 모델은 스레드 간 읽기·쓰기의 가시성과 순서를 정의합니다. 서로 다른 스레드가 동일한 메모리 위치에 동시에 접근하고, 그중 하나 이상이 쓰기이며, 적절한 동기화가 없다면 data race가 발생합니다. 데이터 레이스가 있는 C++ 프로그램의 동작은 정의되지 않습니다.</p>
+        <h3>mutex로 임계 영역 보호</h3>
+        <div class="code-card"><div class="code-head"><span>공유 상태를 보호하는 기본 패턴</span><span>C++11</span></div><pre><code>#include &lt;mutex&gt;
+
+std::mutex mutex;
+int shared_count = 0;
+
+void increment() {
+    std::lock_guard&lt;std::mutex&gt; lock(mutex);
+    ++shared_count;
+}</code></pre></div>
+        <p><code>lock_guard</code>는 생성 시 뮤텍스를 잠그고 스코프 종료 때 해제합니다. 잠금과 해제를 직접 짝지어 관리하는 것보다 예외 상황에서도 안전합니다. 여러 뮤텍스를 잠글 때는 잠금 순서를 일관되게 정하거나 <code>std::scoped_lock</code>을 사용해 교착 상태 위험을 줄입니다.</p>
+        <h3>Atomic과 memory_order</h3>
+        <p><code>std::atomic</code>은 원자적 연산과 메모리 순서 규칙을 제공합니다. 원자적이라는 말은 한 연산이 중간 상태로 관찰되지 않는다는 뜻이지, 모든 주변 메모리의 읽기·쓰기가 자동으로 원하는 순서가 된다는 뜻은 아닙니다.</p>
+        <div class="table-wrap"><table><thead><tr><th>순서</th><th>의미</th><th>사용 시 고려</th></tr></thead><tbody>
+          <tr><td><code>relaxed</code></td><td>해당 원자 변수 자체의 원자성과 수정 순서만 보장</td><td>단순 통계 카운터 등 별도 동기화가 없는 경우</td></tr>
+          <tr><td><code>release</code></td><td>이전 메모리 작업을 release 연산 앞에 배치</td><td>다른 스레드에 데이터 공개</td></tr>
+          <tr><td><code>acquire</code></td><td>이후 메모리 작업이 acquire 뒤에서 관찰되도록 제약</td><td>release와 동기화되는 데이터 소비</td></tr>
+          <tr><td><code>seq_cst</code></td><td>순차적 일관성의 단일 전역 순서를 제공</td><td>이해하기 쉬운 기본 선택이지만 비용과 요구사항 확인</td></tr>
+        </tbody></table></div>
+        <div class="code-card"><div class="code-head"><span>release/acquire publication pattern</span><span>C++11</span></div><pre><code>#include &lt;atomic&gt;
+#include &lt;thread&gt;
+
+int payload = 0;
+std::atomic&lt;bool&gt; ready{false};
+
+// Producer thread
+void publish() {
+    payload = 42;
+    ready.store(true, std::memory_order_release);
+}
+
+// Consumer thread
+int consume() {
+    while (!ready.load(std::memory_order_acquire)) {
+        // ready가 true가 될 때까지 확인
+    }
+    return payload; // acquire가 release와 동기화되면 42를 관찰
+}
+
+int main() {
+    std::thread producer(publish);
+    const int result = consume();
+    producer.join();
+    return result == 42 ? 0 : 1;
+}</code></pre></div>
+        <p>이 코드는 한 번만 게시하고 소비하는 단일 생산자·소비자 예시입니다. <code>ready</code>의 release store를 관찰한 acquire load는 그 앞에서 수행한 <code>payload</code> 쓰기와 동기화됩니다. 이 예제의 반복 확인은 동작 원리를 보여 주기 위한 단순한 spin-wait이며, 실제 프로그램에서는 차단 대기, 종료 처리, 재초기화, 다중 생산자·소비자 정책 등을 별도로 설계하세요. 메모리 순서는 추측으로 약화하지 말고, 먼저 올바른 동기화 관계를 증명한 뒤 성능을 측정하세요.</p>
+        <div class="note"><strong>원칙</strong><p>원자 변수 하나만 사용했다고 전체 알고리즘이 lock-free이거나 wait-free인 것은 아닙니다. progress guarantee와 자료구조 전체의 선형화 가능성을 별도로 검토해야 합니다.</p></div>
+      </section>
+
+      <section class="chapter searchable" id="allocation">
+        <div class="chapter-head"><span class="chapter-no">13</span><div><p class="eyebrow">MEMORY RESOURCES</p><h2>메모리 자원과 성능</h2><p class="chapter-lead">할당 전략은 객체 수명, 캐시 지역성, 단편화와 측정 가능한 요구사항을 함께 고려해야 합니다.</p></div></div>
+        <p>표준 컨테이너의 기본 allocator는 범용 동적 메모리 할당을 제공합니다. 할당이 자주 반복되거나 객체 수명이 한 구간에 집중되는 작업에서는 C++17의 <code>std::pmr</code> 메모리 자원을 검토할 수 있습니다. 다만 allocator를 바꾼다고 알고리즘의 시간 복잡도가 자동으로 개선되는 것은 아닙니다.</p>
+        <div class="code-card"><div class="code-head"><span>monotonic_buffer_resource</span><span>C++17</span></div><pre><code>#include &lt;array&gt;
+#include &lt;cstddef&gt;
+#include &lt;memory_resource&gt;
+#include &lt;string&gt;
+#include &lt;vector&gt;
+
+std::array&lt;std::byte, 4096&gt; storage{};
+std::pmr::monotonic_buffer_resource arena{
+    storage.data(), storage.size()
+};
+
+{
+    std::pmr::vector&lt;std::pmr::string&gt; messages{&amp;arena};
+    messages.emplace_back("alpha");
+    messages.emplace_back("beta");
+} // 컨테이너 수명 종료
+
+// arena가 파괴될 때 자원 전체를 한 번에 반환</code></pre></div>
+        <p>Monotonic resource는 개별 할당 해제를 재사용하지 않고 자원 자체가 파괴될 때 메모리를 한 번에 반환하는 방식입니다. 따라서 짧은 시간에 생성되고 함께 폐기되는 객체 묶음에 적합할 수 있지만, 오래 살아남는 객체와 섞으면 메모리 사용량이 커질 수 있습니다. 자원을 참조하는 컨테이너와 문자열은 자원보다 먼저 파괴되어야 합니다.</p>
+        <h3>캐시 지역성과 데이터 배치</h3>
+        <p>CPU 캐시는 최근 접근한 데이터와 그 주변 데이터를 빠르게 제공하려고 합니다. 연속 메모리를 사용하는 <code>vector</code>가 포인터를 따라 이동하는 연결 리스트보다 순회에서 빠른 경우가 많은 이유 중 하나가 공간 지역성입니다. 다만 실제 성능은 원소 크기, 접근 패턴, 캐시 용량, 분기, 메모리 대역폭 등에도 영향을 받습니다.</p>
+        <h3>False sharing</h3>
+        <p>서로 다른 스레드가 논리적으로 다른 변수를 사용하더라도, 그 변수들이 같은 캐시 라인에 놓이면 한 스레드의 쓰기가 다른 스레드의 캐시 복사본까지 무효화할 수 있습니다. 이를 false sharing이라고 합니다. 측정으로 확인된 경우에만 패딩이나 정렬 조정을 고려하세요. 캐시 라인 크기는 시스템 구현에 따라 달라질 수 있으므로 고정값을 보편 규칙처럼 가정하지 않습니다.</p>
+        <div class="note"><strong>측정 순서</strong><p>자료구조 선택 → 할당 횟수와 메모리 사용 관찰 → 캐시 미스와 분기 비용 측정 → 병목이 확인된 구간만 최적화 순으로 진행하세요.</p></div>
+      </section>
+
+      <section class="chapter searchable" id="diagnostics">
+        <div class="chapter-head"><span class="chapter-no">14</span><div><p class="eyebrow">ROBUSTNESS & DIAGNOSTICS</p><h2>예외 안전성과 진단</h2><p class="chapter-lead">정확한 코드는 정상 입력뿐 아니라 실패와 경계 조건에서도 객체의 불변식을 유지합니다.</p></div></div>
+        <h3>예외 안전성의 세 가지 보장</h3>
+        <div class="table-wrap"><table><thead><tr><th>보장</th><th>실패 후 상태</th><th>설계 방향</th></tr></thead><tbody>
+          <tr><td>No-throw guarantee</td><td>예외를 던지지 않음</td><td>정말 예외가 없어야 하는 소멸·정리 경로 등에 사용</td></tr>
+          <tr><td>Strong guarantee</td><td>실패하면 관찰 가능한 상태를 작업 전으로 되돌림</td><td>임시 객체에서 먼저 계산한 뒤 성공 시 교체</td></tr>
+          <tr><td>Basic guarantee</td><td>불변식과 자원 안전성은 유지되지만 값은 바뀔 수 있음</td><td>실패 후에도 객체를 파괴하거나 재사용할 수 있도록 설계</td></tr>
+        </tbody></table></div>
+        <h3>Undefined behavior를 별도 범주로 보기</h3>
+        <p>정의되지 않은 동작(Undefined Behavior)은 실행 환경이 특정 결과를 보장하지 않는 상태입니다. 범위 밖 접근, 수명 종료 객체 사용, 데이터 레이스, 잘못된 정렬, null 포인터 역참조 등이 대표 사례입니다. 디버그 빌드에서 우연히 정상처럼 보였다는 사실은 올바른 프로그램이라는 증거가 아닙니다.</p>
+        <div class="code-card"><div class="code-head"><span>진단용 빌드 예시</span><span>Clang / GCC</span></div><pre><code>clang++ -std=c++20 -O1 -g \
+  -Wall -Wextra -Wpedantic -Wconversion \
+  -fsanitize=address,undefined \
+  -fno-omit-frame-pointer main.cpp -o app
+
+./app</code></pre></div>
+        <p>AddressSanitizer는 여러 종류의 메모리 접근 오류를 찾는 데 도움을 주고, UndefinedBehaviorSanitizer는 선택된 UB 범주를 탐지합니다. 모든 오류를 찾아 주는 도구는 아니며, 동시성 데이터 레이스는 ThreadSanitizer 등 별도 도구와 테스트가 필요합니다. 지원 여부는 컴파일러와 실행 환경에 따라 달라집니다.</p>
+        <div class="callout end-callout"><strong>최종 검토 체크리스트</strong><ul class="check-list">
+          <li>모든 자원의 소유자와 수명 종료 시점이 명확한가?</li>
+          <li>복사·이동 후 객체 상태와 불변식이 정의되어 있는가?</li>
+          <li>스레드 간 공유 데이터에 명확한 동기화가 있는가?</li>
+          <li>메모리 할당·캐시·분기 병목을 측정으로 확인했는가?</li>
+          <li>경고, 테스트, sanitizer를 사용해 경계 조건을 검증했는가?</li>
+        </ul></div>
+      </section>
+
       <footer class="doc-footer"><a href="../index.html">← Engineering Portfolio</a><span>TECHNICAL REFERENCE · C++20 / C++23</span><a href="#start">Back to top ↑</a></footer>
     </main>
   </div>

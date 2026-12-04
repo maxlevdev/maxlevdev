@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="x86-64와 AArch64 어셈블리의 성능 분석, SIMD, ELF 검사, GDB 디버깅과 최종 검증 절차를 정리한 실습 핸드북.">
+  <title>Optimization & Debugging · Assembly Handbook</title>
+  <link rel="icon" href="../../assets/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assembly.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="../../index.html"><span class="brand-mark">E.</span><span>MAXLEVDEV<br>ENGINEERING</span></a>
+    <div class="topbar-center"><span>06 / OPTIMIZATION & DEBUGGING</span><strong>Inspect · Measure · Verify</strong></div>
+    <a class="top-link" href="index.html">Assembly 목차 ↗</a>
+  </header>
+  <main class="shell">
+    <section class="hero" id="start">
+      <div class="breadcrumb"><a href="index.html">ASSEMBLY HANDBOOK</a> / OPTIMIZATION &amp; DEBUGGING</div>
+      <p class="eyebrow">ENGINEERING PRACTICE · REPRODUCIBLE RESULTS</p>
+      <h1>Optimization<br><em>&amp; Debugging.</em></h1>
+      <p class="lead">저수준 코드의 완성은 명령어를 직접 적는 데서 끝나지 않습니다. 컴파일러가 생성한 코드를 읽고, 오브젝트와 재배치를 분석하고, 레지스터와 스택을 디버거로 확인하며, 실제 환경에서 측정해야 합니다. 이 문서는 문법 학습을 검증 가능한 엔지니어링 작업으로 연결합니다.</p>
+      <div class="hero-meta">
+        <span>INSPECT<b>objdump / readelf / nm</b></span>
+        <span>DEBUG<b>GDB / LLDB</b></span>
+        <span>OPTIMIZE<b>Profile before changing code</b></span>
+      </div>
+      <div class="callout"><strong>최적화 원칙</strong><p>어셈블리를 직접 작성했다고 자동으로 더 빠른 프로그램이 되지는 않습니다. 먼저 정답을 검증하고 병목을 측정한 뒤, 컴파일러 출력과 비교하며 한 번에 한 가지 가설만 검증하세요.</p></div>
+    </section>
+
+    <section class="contents">
+      <h2>목차</h2>
+      <div class="toc-grid">
+        <a class="toc-card" href="#compiler"><span>01</span><strong>컴파일러 출력 읽기</strong><p>Optimization level, target triple, generated assembly</p></a>
+        <a class="toc-card" href="#inspection"><span>02</span><strong>오브젝트와 ELF 분석</strong><p>Sections, symbols, relocation, disassembly</p></a>
+        <a class="toc-card" href="#debugging"><span>03</span><strong>GDB로 상태 관찰</strong><p>Registers, stack, memory, instruction stepping</p></a>
+        <a class="toc-card" href="#performance"><span>04</span><strong>성능 측정 방법</strong><p>Warm-up, noise, repeatability, profiling</p></a>
+        <a class="toc-card" href="#simd"><span>05</span><strong>벡터화와 데이터 병렬성</strong><p>Scalar vs SIMD, tail handling, alignment</p></a>
+        <a class="toc-card" href="#hardening"><span>06</span><strong>실행 파일 보호 옵션</strong><p>PIE, RELRO, stack protector, NX</p></a>
+        <a class="toc-card" href="#workflow"><span>07</span><strong>실전 검증 워크플로</strong><p>Source → Object → Link → Run → Measure</p></a>
+        <a class="toc-card" href="#checklist"><span>08</span><strong>최종 검토표</strong><p>Correctness, ABI, portability, performance</p></a>
+      </div>
+    </section>
+
+    <section class="section" id="compiler">
+      <p class="eyebrow">01 / COMPILER OUTPUT</p><h2>컴파일러가 생성한 어셈블리 읽기</h2>
+      <p>C/C++ 코드를 어셈블리로 출력하면 소스 수준의 추상화가 어떤 명령어로 내려오는지 관찰할 수 있습니다. 이는 직접 작성한 어셈블리와 비교하고, 컴파일러가 어떤 최적화를 적용했는지 이해하는 가장 좋은 출발점입니다.</p>
+      <div class="code-card"><div class="code-head"><span>sum.c</span><span>C11</span></div><pre><code>long sum_values(const int *values, unsigned long count) {
+    long sum = 0;
+
+    for (unsigned long i = 0; i &lt; count; ++i) {
+        sum += values[i];
+    }
+
+    return sum;
+}</code></pre></div>
+      <div class="code-card"><div class="code-head"><span>x86-64 대상 어셈블리 출력</span><span>Clang</span></div><pre><code>clang -O0 -S -masm=intel sum.c -o sum-O0.s
+clang -O2 -S -masm=intel sum.c -o sum-O2.s</code></pre></div>
+      <div class="code-card"><div class="code-head"><span>AArch64 대상 어셈블리 출력</span><span>Clang</span></div><pre><code>clang --target=aarch64-linux-gnu -O2 -S sum.c -o sum-a64.s</code></pre></div>
+      <p>위 명령은 컴파일만 수행하므로 간단한 C 소스라면 완전한 대상 시스템 sysroot 없이도 어셈블리 출력을 만들 수 있습니다. 헤더 파일이나 플랫폼별 타입을 사용하는 코드라면 대상 sysroot와 헤더 구성이 추가로 필요할 수 있습니다.</p>
+      <div class="table-wrap"><table><thead><tr><th>옵션</th><th>일반적인 목적</th><th>해석할 때 주의점</th></tr></thead><tbody>
+        <tr><td><code>-O0</code></td><td>최적화를 거의 적용하지 않는 디버깅용 빌드</td><td>실제 배포 성능을 대표하지 않음</td></tr>
+        <tr><td><code>-O1</code></td><td>기본적인 최적화 적용</td><td>최적화 선택은 컴파일러별 차이가 있음</td></tr>
+        <tr><td><code>-O2</code></td><td>실무에서 흔히 비교하는 최적화 수준</td><td>코드 크기와 속도 사이의 구체적 선택은 구현에 따라 다름</td></tr>
+        <tr><td><code>-O3</code></td><td>더 공격적인 최적화와 루프 변환 등을 시도</td><td>항상 O2보다 빠르다고 보장되지 않음</td></tr>
+        <tr><td><code>-g</code></td><td>디버거용 정보 포함</td><td>최적화된 코드에서는 소스 줄과 명령어의 대응이 비선형일 수 있음</td></tr>
+      </tbody></table></div>
+      <div class="note"><strong>비교 기준을 고정하세요.</strong><p>컴파일러 버전, 최적화 플래그, 대상 CPU, ABI, 링크 옵션이 다른 결과를 한 번에 비교하면 원인을 분리하기 어렵습니다.</p></div>
+    </section>
+
+    <section class="section" id="inspection">
+      <p class="eyebrow">02 / ELF INSPECTION</p><h2>오브젝트 파일과 ELF 구조 분석</h2>
+      <p>프로그램이 실행되기 전 중간 산출물에 어떤 정보가 남았는지 확인하면 링크 오류와 심벌 참조 문제를 빠르게 찾을 수 있습니다. ELF 오브젝트는 섹션, 심벌, 재배치 정보가 결합된 구조입니다.</p>
+      <div class="code-card"><div class="code-head"><span>기본 검사 명령</span><span>GNU Binutils</span></div><pre><code>file module.o
+readelf -h module.o
+readelf -SW module.o
+readelf -sW module.o
+readelf -rW module.o
+nm -n module.o</code></pre></div>
+      <div class="table-wrap"><table><thead><tr><th>도구</th><th>질문</th><th>대표 옵션</th></tr></thead><tbody>
+        <tr><td>file</td><td>이 파일은 어떤 형식과 아키텍처인가?</td><td><code>file binary</code></td></tr>
+        <tr><td>readelf</td><td>ELF 헤더·섹션·심벌·재배치는 무엇인가?</td><td><code>-h -S -s -r -d</code></td></tr>
+        <tr><td>nm</td><td>어떤 심벌이 정의되거나 외부 참조되는가?</td><td><code>nm -n</code></td></tr>
+        <tr><td>objdump</td><td>실제 기계어와 명령어 경계는 무엇인가?</td><td><code>-d -r -Mintel</code></td></tr>
+        <tr><td>strings</td><td>파일에 포함된 출력 가능한 문자열은 무엇인가?</td><td><code>strings binary</code></td></tr>
+      </tbody></table></div>
+      <h3>디스어셈블할 때 확인할 것</h3>
+      <p>함수 진입점, 레지스터 저장·복구, 스택 포인터 변경량, 메모리 접근 크기, 분기 대상, 외부 심벌 호출을 확인합니다. 소스가 최적화된 경우 함수가 인라인되거나 일부 코드가 제거될 수 있으므로 소스 코드의 구조와 기계어의 구조가 일대일로 대응한다고 가정하면 안 됩니다.</p>
+      <div class="code-card"><div class="code-head"><span>대상별 디스어셈블</span><span>Shell</span></div><pre><code># x86-64 명령어를 Intel 문법으로 표시
+objdump -drwC -Mintel module.o
+
+# 일반 AArch64 디스어셈블
+objdump -dr module-a64.o
+
+# 특정 함수만 표시
+objdump -d --disassemble=sum_values program</code></pre></div>
+    </section>
+
+    <section class="section" id="debugging">
+      <p class="eyebrow">03 / DEBUGGING</p><h2>GDB로 레지스터와 스택 관찰하기</h2>
+      <p>디버거는 프로그램의 현재 상태를 확인하는 도구입니다. 어셈블리 디버깅에서는 소스 줄뿐 아니라 명령어 주소, 범용 레지스터, 플래그, 스택 메모리와 호출 스택을 함께 관찰해야 합니다.</p>
+      <div class="code-card"><div class="code-head"><span>GDB 기본 명령</span><span>Debugger</span></div><pre><code>gdb ./program
+
+(gdb) break main
+(gdb) run
+(gdb) disassemble /r main
+(gdb) info registers
+(gdb) x/16gx $rsp
+(gdb) x/12i $pc
+(gdb) stepi
+(gdb) nexti
+(gdb) backtrace
+(gdb) continue</code></pre></div>
+      <div class="table-wrap"><table><thead><tr><th>명령</th><th>무엇을 보는가</th></tr></thead><tbody>
+        <tr><td><code>info registers</code></td><td>현재 레지스터 상태</td></tr>
+        <tr><td><code>x/16gx $rsp</code></td><td>스택 포인터부터 8바이트 단위 메모리 확인</td></tr>
+        <tr><td><code>x/12i $pc</code></td><td>현재 프로그램 카운터 주변 명령어</td></tr>
+        <tr><td><code>stepi</code></td><td>명령어 하나를 실행하고 내부로 진입</td></tr>
+        <tr><td><code>nexti</code></td><td>명령어 하나를 실행하되 호출 내부로 들어가지 않음</td></tr>
+        <tr><td><code>backtrace</code></td><td>호출 스택과 현재 함수까지의 경로</td></tr>
+      </tbody></table></div>
+      <p>AArch64에서는 PC 별칭과 범용 레지스터 이름이 다릅니다. 사용하는 GDB의 아키텍처 지원 여부와 대상 프로그램의 디버그 정보를 확인하세요. 최적화 빌드는 변수 제거·레지스터 할당·명령어 재배치 때문에 디버깅 위치가 소스 코드와 다르게 보일 수 있습니다.</p>
+    </section>
+
+    <section class="section" id="performance">
+      <p class="eyebrow">04 / MEASUREMENT</p><h2>성능은 실험으로 검증합니다.</h2>
+      <p>성능 측정은 단순히 실행 시간을 한 번 읽는 일이 아닙니다. 컴파일러 최적화, CPU 주파수, 온도, 캐시 상태, 백그라운드 작업, 메모리 할당 등 여러 요소가 결과를 바꿉니다.</p>
+      <h3>재현 가능한 측정 절차</h3>
+      <ol class="list">
+        <li>측정할 작업과 입력 크기, 정답 결과를 먼저 고정합니다.</li>
+        <li>동일한 컴파일러 버전과 플래그로 비교 대상들을 빌드합니다.</li>
+        <li>초기화 비용과 실제 측정 구간을 분리하고 워밍업을 수행합니다.</li>
+        <li>각 조건을 여러 차례 반복하고 중앙값과 분산을 함께 기록합니다.</li>
+        <li>입력 크기와 캐시 상태를 바꿔 결과가 일관되는지 확인합니다.</li>
+        <li>측정이 끝나면 출력 값이 정확한지 다시 검사합니다.</li>
+      </ol>
+      <div class="table-wrap"><table><thead><tr><th>측정 항목</th><th>알아내려는 것</th><th>주의점</th></tr></thead><tbody>
+        <tr><td>Wall-clock time</td><td>사용자가 실제로 기다리는 시간</td><td>스케줄링과 시스템 부하의 영향</td></tr>
+        <tr><td>CPU time</td><td>프로세스가 CPU를 사용한 시간</td><td>대기·I/O 시간과 구분</td></tr>
+        <tr><td>Instructions / cycles</td><td>실행 명령어와 사이클 수</td><td>측정 도구와 CPU 카운터 지원 확인</td></tr>
+        <tr><td>Cache miss / branch miss</td><td>메모리 지역성과 분기 예측 상태</td><td>카운터 정의와 권한에 따라 가용성이 달라짐</td></tr>
+        <tr><td>Memory footprint</td><td>메모리 사용량과 할당 패턴</td><td>RSS와 실제 작업 집합을 구분</td></tr>
+      </tbody></table></div>
+      <div class="note"><strong>벤치마크의 함정</strong><p>결과를 사용하지 않는 계산은 컴파일러가 제거할 수 있습니다. 입력을 바꿔도 항상 같은 결과를 반환하는 코드, 한 번만 실행한 측정, 디버그 빌드와 릴리스 빌드의 직접 비교는 신뢰하기 어렵습니다.</p></div>
+    </section>
+
+    <section class="section" id="simd">
+      <p class="eyebrow">05 / SIMD WORKFLOW</p><h2>벡터화와 데이터 병렬성</h2>
+      <p>벡터화는 서로 독립적인 여러 원소를 하나의 벡터 레지스터에 담아 같은 연산을 병렬 적용하는 과정입니다. 컴파일러의 자동 벡터화를 먼저 확인하고, 불가능하거나 성능이 부족하다는 근거가 있을 때 인트린식이나 어셈블리 코드를 검토합니다.</p>
+      <div class="code-card"><div class="code-head"><span>Scalar와 SIMD의 개념 비교</span><span>Concept</span></div><pre><code>// Scalar: 한 번에 한 원소
+out[i] = a[i] + b[i];
+
+// SIMD: 한 번에 여러 lane
+// x86 SSE2:   paddd xmm0, xmm1
+// AArch64:    add v0.4s, v1.4s, v2.4s</code></pre></div>
+      <h3>벡터화 전제와 제한</h3>
+      <ul class="list">
+        <li>반복 간 데이터 의존성이 없어야 병렬 처리하기 쉽습니다.</li>
+        <li>포인터가 겹칠 가능성(aliasing)이 있으면 컴파일러가 벡터화를 제한할 수 있습니다.</li>
+        <li>벡터 길이로 나누어 떨어지지 않는 마지막 원소(tail)를 처리해야 합니다.</li>
+        <li>정렬되지 않은 메모리 접근이 허용되는지, 비용은 얼마인지 확인합니다.</li>
+        <li>부동소수점 재결합은 반올림 결과를 바꿀 수 있으므로 수치 오차 허용 범위를 고려합니다.</li>
+      </ul>
+      <p>x86의 AVX/AVX-512와 Arm의 SVE/SVE2는 모든 CPU에서 동일하게 지원되지 않습니다. 기본 경로와 최적화 경로를 나누거나 컴파일 타깃을 명시해 실행 환경을 관리하세요.</p>
+    </section>
+
+    <section class="section" id="hardening">
+      <p class="eyebrow">06 / BINARY HARDENING</p><h2>실행 파일 보호 옵션 이해하기</h2>
+      <p>저수준 프로그램은 링크 옵션으로 실행 파일의 메모리 권한과 심벌 해석 방식을 설정할 수 있습니다. 아래 옵션은 일반적인 Linux ELF 환경에서 자주 검토하는 방어 설정이며, 실제 지원과 동작은 대상 플랫폼 및 도구 체인에 따라 다릅니다.</p>
+      <div class="code-card"><div class="code-head"><span>일반적인 hardening 빌드 옵션 예</span><span>Linux ELF</span></div><pre><code>gcc -O2 -fPIE -fstack-protector-strong \
+  -D_FORTIFY_SOURCE=3 \
+  -Wl,-z,relro,-z,now \
+  -pie main.c module.o -o program</code></pre></div>
+      <div class="table-wrap"><table><thead><tr><th>옵션</th><th>목적</th><th>확인 방법 예</th></tr></thead><tbody>
+        <tr><td><code>-fPIE -pie</code></td><td>위치 독립 실행 파일과 ASLR 활용 가능성</td><td><code>readelf -h</code></td></tr>
+        <tr><td><code>-fstack-protector-strong</code></td><td>일부 스택 프레임에서 손상 탐지용 canary 사용</td><td>디스어셈블 및 심벌 확인</td></tr>
+        <tr><td><code>-z relro</code></td><td>재배치 후 일부 동적 링크 테이블을 읽기 전용으로 보호</td><td><code>readelf -lW</code></td></tr>
+        <tr><td><code>-z now</code></td><td>심벌을 시작 시점에 해결하도록 요청</td><td><code>readelf -dW</code></td></tr>
+        <tr><td>NX stack metadata</td><td>스택에서 명령 실행을 제한하도록 로더에 알림</td><td><code>readelf -lW</code></td></tr>
+      </tbody></table></div>
+      <p><code>_FORTIFY_SOURCE</code>의 효과는 최적화 수준, libc와 컴파일러 지원에 좌우됩니다. 하드닝 옵션이 적용됐는지 실제 최종 실행 파일의 ELF 속성을 검사하고, 지원하지 않는 환경에서는 해당 옵션을 그대로 복사하지 마세요.</p>
+    </section>
+
+    <section class="section" id="workflow">
+      <p class="eyebrow">07 / END-TO-END WORKFLOW</p><h2>실전 검증 워크플로</h2>
+      <div class="guide-grid">
+        <article class="guide-card"><span>STEP 01</span><h3>Define</h3><p>입력·출력, 자료형, ABI, OS, 대상 CPU와 제약을 명확히 기록합니다.</p></article>
+        <article class="guide-card"><span>STEP 02</span><h3>Implement</h3><p>작은 함수를 만들고, 레지스터와 메모리 접근을 단순하게 유지합니다.</p></article>
+        <article class="guide-card"><span>STEP 03</span><h3>Assemble &amp; Link</h3><p>대상 아키텍처의 오브젝트를 만들고 C/C++ ABI와 연결합니다.</p></article>
+        <article class="guide-card"><span>STEP 04</span><h3>Inspect</h3><p>ELF 헤더, 심벌, 재배치와 디스어셈블 결과를 확인합니다.</p></article>
+        <article class="guide-card"><span>STEP 05</span><h3>Test</h3><p>경계값, 빈 입력, 큰 입력, 정렬과 호출 규약을 점검합니다.</p></article>
+        <article class="guide-card"><span>STEP 06</span><h3>Measure</h3><p>반복 측정과 프로파일링으로 병목이 실제로 개선됐는지 검증합니다.</p></article>
+      </div>
+      <div class="code-card"><div class="code-head"><span>검증용 기본 명령 세트</span><span>Shell</span></div><pre><code># 1. 대상 파일과 아키텍처
+file program
+readelf -h program
+
+# 2. 심벌과 재배치
+readelf -sW program
+readelf -rW program
+
+# 3. 기계어 확인
+objdump -d program
+
+# 4. 실행 및 디버깅
+./program
+gdb ./program</code></pre></div>
+    </section>
+
+    <section class="section" id="checklist">
+      <p class="eyebrow">08 / FINAL REVIEW</p><h2>최종 검토표</h2>
+      <ul class="list">
+        <li><strong>Architecture:</strong> 소스와 오브젝트의 ELF Machine이 의도한 ISA와 일치하는가?</li>
+        <li><strong>Syntax:</strong> NASM, GAS AT&amp;T, GAS Intel, A64 문법을 서로 혼동하지 않았는가?</li>
+        <li><strong>ABI:</strong> 함수 인자·반환값·callee-saved 레지스터·스택 정렬을 지켰는가?</li>
+        <li><strong>Memory:</strong> 객체 수명, 접근 크기, 정렬, signed/unsigned 해석이 맞는가?</li>
+        <li><strong>Control flow:</strong> 모든 분기와 반환 경로에서 스택 및 보존 레지스터가 정상인가?</li>
+        <li><strong>Linking:</strong> 재배치와 위치 독립 코드가 의도한 실행 파일 형식에 맞는가?</li>
+        <li><strong>Correctness:</strong> 경계값·오류 경로·반복 실행을 테스트했는가?</li>
+        <li><strong>Performance:</strong> 동일한 조건에서 측정했고, 개선이 통계적으로 재현되는가?</li>
+        <li><strong>Portability:</strong> OS, ABI, CPU 확장 기능의 요구 사항을 문서화했는가?</li>
+      </ul>
+      <div class="callout"><strong>마지막 기준</strong><p>저수준 코드는 “명령어를 많이 알고 있는가”보다 “CPU·ABI·OS가 보장하는 계약을 이해하고 그 계약을 테스트로 입증하는가”로 평가해야 합니다. 정확성, 설명 가능성, 재현 가능성이 성능보다 먼저입니다.</p></div>
+    </section>
+
+    <section class="section">
+      <p class="eyebrow">PRIMARY REFERENCES</p><h2>공식 문서와 규격</h2>
+      <div class="link-list">
+        <a href="https://www.nasm.us/doc/" target="_blank" rel="noopener noreferrer">NASM 3.02 Documentation</a>
+        <a href="https://sourceware.org/binutils/docs/as.html" target="_blank" rel="noopener noreferrer">GNU Binutils 2.47 — Using as</a>
+        <a href="https://github.com/ARM-software/abi-aa/blob/main/aapcs64/aapcs64.rst" target="_blank" rel="noopener noreferrer">Arm AAPCS64 — current procedure call standard</a>
+        <a href="https://gitlab.com/x86-psABIs/x86-64-ABI" target="_blank" rel="noopener noreferrer">x86-64 psABI — System V ABI sources</a>
+        <a href="https://sourceware.org/gdb/current/onlinedocs/gdb/" target="_blank" rel="noopener noreferrer">GDB User Manual</a>
+      </div>
+    </section>
+    <footer class="footer"><a href="index.html">← Assembly Handbook</a><span>INSPECT · DEBUG · MEASURE · VERIFY</span><a href="core-theory.html">Architecture Theory →</a></footer>
+  </main>
+</body>
+</html>
