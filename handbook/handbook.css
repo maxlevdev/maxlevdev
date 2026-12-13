@@ -128,3 +128,5 @@ table{min-width:520px}
   html{scroll-behavior:auto}
   *,*::before,*::after{transition-duration:.01ms!important;animation-duration:.01ms!important}
 }
+
+.code-head .code-tag{display:inline-flex;align-items:center;gap:10px}.code-tools{display:inline-flex;align-items:center;gap:8px}.check-badge{font-size:8.5px;letter-spacing:.1em;padding:2px 6px;border:1px solid #5c7f6a;color:#9cc5a8;border-radius:2px}.copy-button{font:inherit;font-size:9px;letter-spacing:.1em;color:#aab3a9;background:transparent;border:1px solid #4a524c;border-radius:2px;padding:2px 7px;cursor:pointer}.copy-button:hover,.copy-button:focus-visible{color:#fff;border-color:#8a948c}

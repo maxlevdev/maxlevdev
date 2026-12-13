@@ -1,0 +1,38 @@
+name: handbook-check
+
+# Compiles or assembles every code example marked data-check in the handbooks,
+# then builds and runs the assembly lab on x86-64 and (under qemu) AArch64.
+on:
+  push:
+    branches: [main]
+    paths: ["handbook/**", "tools/check_examples.py", ".github/workflows/handbook-check.yml"]
+  pull_request:
+    paths: ["handbook/**", "tools/check_examples.py", ".github/workflows/handbook-check.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: handbook-check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install toolchains
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            nasm clang gcc-aarch64-linux-gnu libc6-dev-arm64-cross qemu-user
+      - name: Check handbook examples
+        run: python3 tools/check_examples.py
+      - name: Assembly lab (x86-64)
+        working-directory: handbook/assembly/labs/sum
+        run: make test
+      - name: Assembly lab (AArch64 under qemu)
+        working-directory: handbook/assembly/labs/sum
+        run: make test-a64

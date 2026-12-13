@@ -7,6 +7,7 @@
   <title>NASM x86-64 · Assembly Handbook</title>
   <link rel="icon" href="../../assets/mark.svg" type="image/svg+xml">
   <link rel="stylesheet" href="assembly.css">
+  <script defer src="../code-tools.js"></script>
 </head>
 <body>
   <header class="topbar">
@@ -41,7 +42,7 @@
     <section class="section" id="source">
       <p class="eyebrow">01 / SOURCE FILE</p><h2>NASM 소스 파일 구조</h2>
       <p>NASM 소스는 명령어(instruction)와 어셈블러 지시어(directive)를 함께 사용합니다. 명령어는 CPU가 실행할 기계 명령을 만들고, 지시어는 어셈블러에게 섹션·심벌·데이터의 배치 방법을 알려줍니다. 지시어 자체가 CPU에서 실행되는 것은 아닙니다.</p>
-      <div class="code-card"><div class="code-head"><span>minimal.asm</span><span>ELF64</span></div><pre><code>; 한 줄 주석은 세미콜론으로 시작한다.
+      <div class="code-card" data-check="nasm"><div class="code-head"><span>minimal.asm</span><span>ELF64</span></div><pre><code>; 한 줄 주석은 세미콜론으로 시작한다.
 
 bits 64
 default rel
@@ -78,7 +79,7 @@ message: db "assembly", 0</code></pre></div>
       <div class="table-wrap"><table><thead><tr><th>지정자</th><th>크기</th><th>데이터 지시어</th></tr></thead><tbody>
         <tr><td>BYTE</td><td>8 bit</td><td>DB</td></tr><tr><td>WORD</td><td>16 bit</td><td>DW</td></tr><tr><td>DWORD</td><td>32 bit</td><td>DD</td></tr><tr><td>QWORD</td><td>64 bit</td><td>DQ</td></tr>
       </tbody></table></div>
-      <div class="code-card"><div class="code-head"><span>메모리 크기 명시</span><span>NASM</span></div><pre><code>mov byte  [rel state], 1
+      <div class="code-card" data-check="nasm" data-prelude="extern state, port, counter, total"><div class="code-head"><span>메모리 크기 명시</span><span>NASM</span></div><pre><code>mov byte  [rel state], 1
 mov word  [rel port], 8080
 mov dword [rel counter], 100
 mov qword [rel total], 1000000</code></pre></div>
@@ -95,14 +96,14 @@ mov qword [rel total], 1000000</code></pre></div>
         <tr><td>주소 계산</td><td><code>lea rax, [rbx + rcx*4 + 8]</code></td><td>메모리를 읽지 않고 주소식의 결과 계산</td></tr>
       </tbody></table></div>
       <p>x86의 기본 주소식은 base + index × scale + displacement 형태입니다. scale은 1, 2, 4, 8 중 하나입니다. 배열의 원소 크기가 4바이트라면 인덱스 레지스터에 4를 곱해 접근할 수 있습니다.</p>
-      <div class="code-card"><div class="code-head"><span>배열 원소 주소 계산</span><span>NASM</span></div><pre><code>; int32_t values[]를 기준으로 i번째 요소의 주소를 계산
+      <div class="code-card" data-check="nasm"><div class="code-head"><span>배열 원소 주소 계산</span><span>NASM</span></div><pre><code>; int32_t values[]를 기준으로 i번째 요소의 주소를 계산
 ; RDI = values의 시작 주소, RSI = i
 
 lea rax, [rdi + rsi*4]
 mov eax, [rax]              ; 실제 메모리 읽기는 MOV가 수행</code></pre></div>
       <h3>RIP-relative 주소 지정</h3>
       <p>64비트 프로그램에서는 현재 명령어 위치를 기준으로 데이터 주소를 계산하는 RIP-relative 방식이 중요합니다. 위치 독립 코드(PIE/PIC)를 작성할 때 절대 주소를 하드코딩하는 것보다 유리합니다.</p>
-      <div class="code-card"><div class="code-head"><span>주소와 내용은 다르다</span><span>NASM</span></div><pre><code>default rel
+      <div class="code-card" data-check="nasm" data-prelude="extern message, counter"><div class="code-head"><span>주소와 내용은 다르다</span><span>NASM</span></div><pre><code>default rel
 
 lea rsi, [rel message]      ; message의 주소를 RSI에 저장
 mov eax, [rel counter]      ; counter 위치의 32비트 값을 읽음</code></pre></div>
@@ -112,7 +113,7 @@ mov eax, [rel counter]      ; counter 위치의 32비트 값을 읽음</code></p
     <section class="section" id="data">
       <p class="eyebrow">04 / DATA LAYOUT</p><h2>데이터와 메모리 선언</h2>
       <p>NASM은 데이터 선언 지시어와 예약 지시어를 구분합니다. DB/DW/DD/DQ는 초기값을 오브젝트 파일에 기록하고, RESB/RESW/RESD/RESQ는 지정한 공간을 예약합니다. 실제 실행 파일의 배치와 정렬은 링커 및 로더의 규칙도 따릅니다.</p>
-      <div class="code-card"><div class="code-head"><span>데이터 섹션 예시</span><span>NASM</span></div><pre><code>section .rodata
+      <div class="code-card" data-check="nasm"><div class="code-head"><span>데이터 섹션 예시</span><span>NASM</span></div><pre><code>section .rodata
 label_text: db "status: ready", 10, 0
 limit_value: dq 4096
 
@@ -141,7 +142,7 @@ aligned_block: times 4 dq 0</code></pre></div>
       <div class="table-wrap"><table><thead><tr><th>명령어</th><th>기능</th><th>읽는 법</th></tr></thead><tbody>
         <tr><td>MOV</td><td>값 복사</td><td>목적지에 원본 저장</td></tr><tr><td>LEA</td><td>유효 주소 계산</td><td>메모리 내용은 읽지 않음</td></tr><tr><td>ADD / SUB</td><td>덧셈 / 뺄셈</td><td>산술 플래그 갱신</td></tr><tr><td>INC / DEC</td><td>1 증가 / 감소</td><td>일부 플래그 동작은 ADD/SUB와 다름</td></tr><tr><td>CMP</td><td>비교</td><td>뺄셈에 따른 플래그 설정</td></tr><tr><td>TEST</td><td>비트 검사</td><td>AND 결과에 따른 플래그 설정</td></tr><tr><td>JMP</td><td>무조건 분기</td><td>지정된 레이블로 이동</td></tr><tr><td>JE/JNE/JA/JB/JG/JL</td><td>조건 분기</td><td>비교 대상의 부호·부호 없음에 맞게 선택</td></tr>
       </tbody></table></div>
-      <div class="code-card"><div class="code-head"><span>signed 비교와 조건 분기</span><span>NASM</span></div><pre><code>global compare_signed
+      <div class="code-card" data-check="nasm"><div class="code-head"><span>signed 비교와 조건 분기</span><span>NASM</span></div><pre><code>global compare_signed
 compare_signed:
     ; RDI의 signed 정수와 10을 비교
     cmp rdi, 10
@@ -168,7 +169,7 @@ compare_signed:
     <section class="section" id="stack">
       <p class="eyebrow">06 / STACK & FUNCTIONS</p><h2>스택과 함수 호출</h2>
       <p>스택은 높은 주소에서 낮은 주소 방향으로 성장합니다. PUSH는 스택 포인터를 감소시킨 뒤 값을 기록하고, POP은 값을 읽은 뒤 스택 포인터를 증가시킵니다. CALL은 반환 주소를 스택에 저장하고 제어를 이동하며, RET는 반환 주소를 꺼내 복귀합니다.</p>
-      <div class="code-card"><div class="code-head"><span>함수의 기본 형태</span><span>System V AMD64</span></div><pre><code>global sum_two
+      <div class="code-card" data-check="nasm"><div class="code-head"><span>함수의 기본 형태</span><span>System V AMD64</span></div><pre><code>global sum_two
 section .text
 
 ; long sum_two(long a, long b)
@@ -177,7 +178,7 @@ sum_two:
     lea rax, [rdi + rsi]
     ret</code></pre></div>
       <p>위 함수는 다른 함수를 호출하지 않는 leaf function이므로 스택 프레임이 필요하지 않습니다. 함수가 다른 함수를 호출하거나 지역 저장 공간이 필요하면 RSP를 조정하고, 저장한 레지스터를 복구하는 구조를 설계합니다.</p>
-      <div class="code-card"><div class="code-head"><span>프레임 포인터를 쓰는 예</span><span>개념 예제</span></div><pre><code>function:
+      <div class="code-card" data-check="nasm"><div class="code-head"><span>프레임 포인터를 쓰는 예</span><span>개념 예제</span></div><pre><code>function:
     push rbp
     mov rbp, rsp
     sub rsp, 32
@@ -196,7 +197,7 @@ sum_two:
       <div class="table-wrap"><table><thead><tr><th>역할</th><th>레지스터</th></tr></thead><tbody>
         <tr><td>시스템 호출 번호</td><td>RAX</td></tr><tr><td>인자 1~6</td><td>RDI, RSI, RDX, R10, R8, R9</td></tr><tr><td>반환값</td><td>RAX</td></tr><tr><td>덮어써지는 레지스터</td><td>RCX, R11</td></tr>
       </tbody></table></div>
-      <div class="code-card"><div class="code-head"><span>Linux x86-64 · write 후 종료</span><span>hello.asm</span></div><pre><code>bits 64
+      <div class="code-card" data-check="nasm-run"><div class="code-head"><span>Linux x86-64 · write 후 종료</span><span>hello.asm</span></div><pre><code>bits 64
 default rel
 global _start
 

@@ -9,6 +9,7 @@
   <link rel="icon" href="../assets/mark.svg" type="image/svg+xml">
   <link rel="stylesheet" href="handbook.css">
   <script defer src="handbook.js"></script>
+  <script defer src="code-tools.js"></script>
 </head>
 <body>
   <a class="skip-link" href="#content">본문으로 건너뛰기</a>
@@ -21,7 +22,7 @@
   <div class="layout">
     <div class="drawer-backdrop" id="drawerBackdrop" hidden></div>
     <aside class="sidebar" id="sidebar" aria-label="핸드북 목차" aria-hidden="true" inert>
-      <div class="drawer-heading"><div class="side-label">CONTENTS <span>00—14</span></div><button class="drawer-close" id="drawerClose" type="button" aria-label="목차 닫기">×</button></div>
+      <div class="drawer-heading"><div class="side-label">CONTENTS <span>00—19</span></div><button class="drawer-close" id="drawerClose" type="button" aria-label="목차 닫기">×</button></div>
       <label class="search-wrap"><span aria-hidden="true">⌕</span><input id="search" type="search" placeholder="문서 검색..." autocomplete="off" aria-label="문서 검색"><kbd>/</kbd></label>
       <nav id="toc">
         <a class="toc-link active" href="#start"><span>00</span> 시작하기</a>
@@ -39,6 +40,11 @@
         <a class="toc-link" href="#concurrency"><span>12</span> 동시성과 메모리 모델</a>
         <a class="toc-link" href="#allocation"><span>13</span> 메모리 자원과 성능</a>
         <a class="toc-link" href="#diagnostics"><span>14</span> 예외 안전성과 진단</a>
+        <a class="toc-link" href="#templates"><span>15</span> 템플릿과 Concepts</a>
+        <a class="toc-link" href="#compile-time"><span>16</span> 컴파일 타임 계산</a>
+        <a class="toc-link" href="#vocabulary"><span>17</span> 어휘 타입과 오류 표현</a>
+        <a class="toc-link" href="#formatting"><span>18</span> 텍스트와 포맷팅</a>
+        <a class="toc-link" href="#workflow"><span>19</span> 빌드·테스트·측정 워크플로</a>
       </nav>
       <div class="sidebar-note"><span class="note-dot"></span><span>REFERENCE EDITION<br>C++20 / C++23 중심</span></div>
     </aside>
@@ -58,7 +64,7 @@
         <p>흔히 STL(Standard Template Library)이라고 부르는 구성은 현대 C++ 표준 라이브러리의 일부로 자리 잡았습니다. 실무에서는 STL이라는 말을 컨테이너, 반복자, 알고리즘 중심의 라이브러리 영역을 가리키는 관용적 표현으로 사용합니다.</p>
         <div class="concept-grid"><article><span>01 / DATA</span><h3>Containers</h3><p>원소를 저장하고 소유합니다. 예: <code>vector</code>, <code>map</code>, <code>unordered_map</code>.</p></article><article><span>02 / ACCESS</span><h3>Iterators</h3><p>컨테이너의 원소 구간을 순회하고 알고리즘에 연결하는 추상화입니다.</p></article><article><span>03 / OPERATIONS</span><h3>Algorithms</h3><p>반복자 구간에 정렬, 탐색, 변환, 집계 등의 연산을 적용합니다.</p></article><article><span>04 / ABSTRACTION</span><h3>Callable & Concepts</h3><p>함수 객체, 람다, 제약 조건으로 연산의 동작과 요구사항을 표현합니다.</p></article></div>
         <h3>분리의 의미</h3><p>정렬 알고리즘은 <code>std::sort</code>처럼 컨테이너 자체의 멤버가 아닙니다. 임의 접근 반복자를 제공하는 여러 자료구조에 같은 알고리즘을 적용할 수 있습니다. 반대로 모든 컨테이너가 모든 알고리즘을 지원하는 것은 아닙니다.</p>
-        <div class="code-card"><div class="code-head"><span>구성 요소의 연결</span><span>C++20</span></div><pre><code>#include &lt;algorithm&gt;
+        <div class="code-card" data-check="cpp-run"><div class="code-head"><span>구성 요소의 연결</span><span>C++20</span></div><pre><code>#include &lt;algorithm&gt;
 #include &lt;vector&gt;
 
 int main() {
@@ -84,7 +90,7 @@ int main() {
         </tbody></table></div>
         <h3>Associative containers</h3><p><code>set</code>, <code>map</code>, <code>multiset</code>, <code>multimap</code>은 정렬된 키 기반 컨테이너입니다. 일반적으로 균형 이진 탐색 트리 계열로 구현되며 탐색·삽입·삭제는 O(log N)입니다. 키의 순서가 필요하거나 범위 검색을 수행할 때 적합합니다.</p>
         <h3>Unordered containers</h3><p><code>unordered_set</code>, <code>unordered_map</code> 등은 해시 기반입니다. 평균 탐색·삽입·삭제는 O(1)이지만 최악의 경우 O(N)입니다. 반복 순서는 정렬되어 있지 않으며, 재해시가 발생하면 반복자 무효화에 주의해야 합니다.</p>
-        <div class="code-card"><div class="code-head"><span>키 기반 조회</span><span>C++17+</span></div><pre><code>#include &lt;string&gt;
+        <div class="code-card" data-check="cpp-body"><div class="code-head"><span>키 기반 조회</span><span>C++17+</span></div><pre><code>#include &lt;string&gt;
 #include &lt;unordered_map&gt;
 
 std::unordered_map&lt;std::string, int&gt; counts;
@@ -102,7 +108,7 @@ if (auto it = counts.find("packet"); it != counts.end()) {
         <div class="table-wrap"><table><thead><tr><th>Category</th><th>가능한 연산의 개념</th><th>대표 예</th></tr></thead><tbody>
         <tr><td>Input</td><td>읽기, 한 방향 진행</td><td>입력 스트림 반복자</td></tr><tr><td>Output</td><td>쓰기, 한 방향 진행</td><td>출력 스트림 반복자</td></tr><tr><td>Forward</td><td>다중 패스 순회</td><td><code>forward_list</code></td></tr><tr><td>Bidirectional</td><td>앞·뒤 진행</td><td><code>list</code>, <code>map</code></td></tr><tr><td>Random access</td><td>상수 시간 점프·거리 계산</td><td><code>vector</code>, <code>deque</code></td></tr><tr><td>Contiguous</td><td>연속 메모리 보장</td><td><code>vector</code>, <code>array</code></td></tr></tbody></table></div>
         <p>C++20에서는 반복자 category와 별도로 <code>std::input_iterator</code>, <code>std::random_access_iterator</code>, <code>std::contiguous_iterator</code> 같은 concept로 요구사항을 표현할 수 있습니다.</p>
-        <div class="code-card"><div class="code-head"><span>반복자 기반 순회</span><span>C++11</span></div><pre><code>#include &lt;vector&gt;
+        <div class="code-card" data-check="cpp-body"><div class="code-head"><span>반복자 기반 순회</span><span>C++11</span></div><pre><code>#include &lt;vector&gt;
 
 std::vector&lt;int&gt; values{3, 6, 9};
 
@@ -123,7 +129,7 @@ for (auto it = values.begin(); it != values.end(); ++it) {
         <tr><td>재배열</td><td><code>reverse</code>, <code>rotate</code>, <code>partition</code></td><td>원소 순서와 구간 분할 변경</td></tr>
         <tr><td>제거 패턴</td><td><code>remove</code>, <code>erase</code></td><td>논리적 제거와 실제 크기 변경의 구분</td></tr></tbody></table></div>
         <h3>Erase-remove idiom</h3><p><code>std::remove</code>는 컨테이너 크기를 줄이지 않습니다. 제거 대상이 아닌 원소를 앞으로 이동시키고 새로운 논리적 끝 반복자를 반환합니다. 실제 삭제는 컨테이너의 <code>erase</code>로 수행합니다. C++20에서는 <code>std::erase</code>와 <code>std::erase_if</code>를 사용할 수 있는 컨테이너가 많습니다.</p>
-        <div class="code-card"><div class="code-head"><span>조건에 맞는 원소 제거</span><span>C++20</span></div><pre><code>#include &lt;vector&gt;
+        <div class="code-card" data-check="cpp-body"><div class="code-head"><span>조건에 맞는 원소 제거</span><span>C++20</span></div><pre><code>#include &lt;vector&gt;
 #include &lt;algorithm&gt;
 
 std::vector&lt;int&gt; values{1, 2, 3, 2, 4};
@@ -135,7 +141,7 @@ std::erase(values, 2); // 값이 2인 원소를 모두 제거</code></pre></div>
         <div class="chapter-head"><span class="chapter-no">05</span><div><p class="eyebrow">RESTRICTED INTERFACE</p><h2>컨테이너 어댑터</h2><p class="chapter-lead">기존 컨테이너 위에 제한된 사용 인터페이스를 제공합니다.</p></div></div>
         <p><code>stack</code>, <code>queue</code>, <code>priority_queue</code>는 별도의 순회 인터페이스를 제공하지 않는 컨테이너 어댑터입니다. 내부 저장 구조보다 허용되는 연산의 의미를 강조합니다.</p>
         <div class="concept-grid"><article><span>LIFO</span><h3>stack</h3><p>마지막에 넣은 원소를 먼저 꺼냅니다. <code>push</code>, <code>pop</code>, <code>top</code>.</p></article><article><span>FIFO</span><h3>queue</h3><p>먼저 넣은 원소를 먼저 꺼냅니다. <code>push</code>, <code>pop</code>, <code>front</code>, <code>back</code>.</p></article><article><span>PRIORITY</span><h3>priority_queue</h3><p>우선순위가 가장 높은 원소를 확인합니다. 기본 비교에서는 큰 값이 top에 위치합니다.</p></article></div>
-        <div class="code-card"><div class="code-head"><span>우선순위 큐</span><span>C++11</span></div><pre><code>#include &lt;queue&gt;
+        <div class="code-card" data-check="cpp-body"><div class="code-head"><span>우선순위 큐</span><span>C++11</span></div><pre><code>#include &lt;queue&gt;
 
 std::priority_queue&lt;int&gt; tasks;
 tasks.push(20);
@@ -150,7 +156,7 @@ tasks.pop();</code></pre></div>
       <section class="chapter searchable" id="ranges">
         <div class="chapter-head"><span class="chapter-no">06</span><div><p class="eyebrow">COMPOSITION</p><h2>Ranges와 View</h2><p class="chapter-lead">C++20 Ranges는 반복자 구간을 더 직접적이고 조합 가능한 형태로 표현합니다.</p></div></div>
         <p>기존 알고리즘은 반복자 쌍을 전달하는 방식이 일반적입니다. Ranges 알고리즘은 range 자체를 받을 수 있고, concept를 통해 요구사항을 명시합니다. View는 원본 데이터를 반드시 복사하지 않고 변환·필터링된 관점을 표현할 수 있습니다.</p>
-        <div class="code-card"><div class="code-head"><span>필터와 변환을 조합</span><span>C++20</span></div><pre><code>#include &lt;ranges&gt;
+        <div class="code-card" data-check="cpp-body"><div class="code-head"><span>필터와 변환을 조합</span><span>C++20</span></div><pre><code>#include &lt;ranges&gt;
 #include &lt;vector&gt;
 
 std::vector&lt;int&gt; values{1, 2, 3, 4, 5, 6};
@@ -184,7 +190,12 @@ for (int value : result) {
         <tr><td><code>unordered_map</code> 재해시</td><td>반복자는 무효화되지만 원소에 대한 참조·포인터는 별도 규칙을 가짐</td></tr>
         <tr><td>연결 리스트 삽입</td><td>기존 원소 반복자는 일반적으로 유지, 삭제된 원소의 반복자는 무효화</td></tr>
         <tr><td>컨테이너 원소 삭제</td><td>삭제된 원소를 가리키는 모든 핸들을 더 이상 사용하지 않음</td></tr></tbody></table></div>
-        <h3>안전한 반복 삭제</h3><div class="code-card"><div class="code-head"><span>erase가 반환한 다음 반복자 사용</span><span>C++11</span></div><pre><code>for (auto it = values.begin(); it != values.end(); ) {
+        <h3>안전한 반복 삭제</h3><div class="code-card" data-check="cpp-body"><div class="code-head"><span>erase가 반환한 다음 반복자 사용</span><span>C++11</span></div><pre><code>#include &lt;vector&gt;
+
+std::vector&lt;int&gt; values{1, 2, 3, 4, 5, 6};
+auto should_remove = [](int v) { return v % 2 == 0; };
+
+for (auto it = values.begin(); it != values.end(); ) {
     if (should_remove(*it)) {
         it = values.erase(it);
     } else {
@@ -198,7 +209,9 @@ for (int value : result) {
       <section class="chapter searchable" id="practice">
         <div class="chapter-head"><span class="chapter-no">09</span><div><p class="eyebrow">ENGINEERING PATTERNS</p><h2>실전 패턴</h2><p class="chapter-lead">표준 라이브러리를 정확하게 쓰기 위한 반복 가능한 습관입니다.</p></div></div>
         <h3>1. 크기를 알고 있다면 reserve 검토</h3><p><code>vector</code>에 원소를 대량으로 추가할 때 예상 크기를 알고 있다면 <code>reserve</code>로 재할당 횟수를 줄일 수 있습니다. <code>reserve</code>는 size가 아니라 capacity를 변경합니다.</p>
-        <div class="code-card"><div class="code-head"><span>capacity 확보</span><span>C++11</span></div><pre><code>std::vector&lt;int&gt; samples;
+        <div class="code-card" data-check="cpp-body"><div class="code-head"><span>capacity 확보</span><span>C++11</span></div><pre><code>#include &lt;vector&gt;
+
+std::vector&lt;int&gt; samples;
 samples.reserve(1000);
 
 for (int i = 0; i &lt; 1000; ++i) {
@@ -222,7 +235,7 @@ for (int i = 0; i &lt; 1000; ++i) {
         </tbody></table></div>
         <h3>RAII: 수명에 자원 관리를 연결하기</h3>
         <p>RAII(Resource Acquisition Is Initialization)는 자원 획득을 객체 초기화에 연결하고, 객체의 소멸 시점에 자원을 자동으로 반환하는 설계 방식입니다. 메모리뿐 아니라 파일, 잠금, 소켓 등에도 적용됩니다. 생성자와 소멸자의 수명 규칙을 활용하므로 예외가 발생해도 이미 생성된 지역 객체의 소멸자가 호출됩니다.</p>
-        <div class="code-card"><div class="code-head"><span>소유권이 분명한 동적 객체</span><span>C++14</span></div><pre><code>#include &lt;memory&gt;
+        <div class="code-card" data-check="cpp-body"><div class="code-head"><span>소유권이 분명한 동적 객체</span><span>C++14</span></div><pre><code>#include &lt;memory&gt;
 
 struct Node {
     int value{};
@@ -247,7 +260,7 @@ node-&gt;value = 42;
         </tbody></table></div>
         <h3>std::move가 실제로 하는 일</h3>
         <p><code>std::move</code> 자체가 자원을 옮기지는 않습니다. 표현식을 이동 가능한 형태로 캐스팅하고, 이후 선택된 이동 생성자나 이동 대입 연산자가 실제 자원 이전을 수행합니다. 이동 후 객체는 여전히 유효하지만, 해당 타입이 문서화한 상태 외의 특정 값을 가정해서는 안 됩니다. 표준 라이브러리 타입은 보통 유효하지만 값이 지정되지 않은 상태(valid but unspecified state)를 보장합니다.</p>
-        <div class="code-card"><div class="code-head"><span>이동으로 소유권 전달</span><span>C++11</span></div><pre><code>#include &lt;string&gt;
+        <div class="code-card" data-check="cpp-body"><div class="code-head"><span>이동으로 소유권 전달</span><span>C++11</span></div><pre><code>#include &lt;string&gt;
 #include &lt;utility&gt;
 
 std::string source = "packet buffer";
@@ -264,7 +277,7 @@ std::string destination = std::move(source);
         <div class="chapter-head"><span class="chapter-no">12</span><div><p class="eyebrow">C++ MEMORY MODEL</p><h2>동시성과 메모리 모델</h2><p class="chapter-lead">여러 실행 흐름이 같은 객체에 접근할 때는 순서와 동기화가 프로그램의 정확성을 결정합니다.</p></div></div>
         <p>C++ 메모리 모델은 스레드 간 읽기·쓰기의 가시성과 순서를 정의합니다. 서로 다른 스레드가 동일한 메모리 위치에 동시에 접근하고, 그중 하나 이상이 쓰기이며, 적절한 동기화가 없다면 data race가 발생합니다. 데이터 레이스가 있는 C++ 프로그램의 동작은 정의되지 않습니다.</p>
         <h3>mutex로 임계 영역 보호</h3>
-        <div class="code-card"><div class="code-head"><span>공유 상태를 보호하는 기본 패턴</span><span>C++11</span></div><pre><code>#include &lt;mutex&gt;
+        <div class="code-card" data-check="cpp-tu"><div class="code-head"><span>공유 상태를 보호하는 기본 패턴</span><span>C++11</span></div><pre><code>#include &lt;mutex&gt;
 
 std::mutex mutex;
 int shared_count = 0;
@@ -282,7 +295,7 @@ void increment() {
           <tr><td><code>acquire</code></td><td>이후 메모리 작업이 acquire 뒤에서 관찰되도록 제약</td><td>release와 동기화되는 데이터 소비</td></tr>
           <tr><td><code>seq_cst</code></td><td>순차적 일관성의 단일 전역 순서를 제공</td><td>이해하기 쉬운 기본 선택이지만 비용과 요구사항 확인</td></tr>
         </tbody></table></div>
-        <div class="code-card"><div class="code-head"><span>release/acquire publication pattern</span><span>C++11</span></div><pre><code>#include &lt;atomic&gt;
+        <div class="code-card" data-check="cpp-run"><div class="code-head"><span>release/acquire publication pattern</span><span>C++11</span></div><pre><code>#include &lt;atomic&gt;
 #include &lt;thread&gt;
 
 int payload = 0;
@@ -315,7 +328,7 @@ int main() {
       <section class="chapter searchable" id="allocation">
         <div class="chapter-head"><span class="chapter-no">13</span><div><p class="eyebrow">MEMORY RESOURCES</p><h2>메모리 자원과 성능</h2><p class="chapter-lead">할당 전략은 객체 수명, 캐시 지역성, 단편화와 측정 가능한 요구사항을 함께 고려해야 합니다.</p></div></div>
         <p>표준 컨테이너의 기본 allocator는 범용 동적 메모리 할당을 제공합니다. 할당이 자주 반복되거나 객체 수명이 한 구간에 집중되는 작업에서는 C++17의 <code>std::pmr</code> 메모리 자원을 검토할 수 있습니다. 다만 allocator를 바꾼다고 알고리즘의 시간 복잡도가 자동으로 개선되는 것은 아닙니다.</p>
-        <div class="code-card"><div class="code-head"><span>monotonic_buffer_resource</span><span>C++17</span></div><pre><code>#include &lt;array&gt;
+        <div class="code-card" data-check="cpp-body"><div class="code-head"><span>monotonic_buffer_resource</span><span>C++17</span></div><pre><code>#include &lt;array&gt;
 #include &lt;cstddef&gt;
 #include &lt;memory_resource&gt;
 #include &lt;string&gt;
@@ -365,6 +378,312 @@ std::pmr::monotonic_buffer_resource arena{
           <li>메모리 할당·캐시·분기 병목을 측정으로 확인했는가?</li>
           <li>경고, 테스트, sanitizer를 사용해 경계 조건을 검증했는가?</li>
         </ul></div>
+      </section>
+
+
+      <section class="chapter searchable" id="templates">
+        <div class="chapter-head"><span class="chapter-no">15</span><div><p class="eyebrow">GENERIC PROGRAMMING</p><h2>템플릿과 Concepts</h2><p class="chapter-lead">템플릿은 타입을 매개변수로 받는 코드이고, Concepts는 그 매개변수가 만족해야 할 요구사항을 이름으로 표현합니다.</p></div></div>
+        <p>C++20 이전에는 템플릿 인자에 대한 요구사항이 문서와 오류 메시지 속에만 있었습니다. 잘못된 타입을 넘기면 템플릿 내부 깊은 곳에서 수십 줄의 오류가 나오곤 했습니다. Concepts는 요구사항을 함수 선언에 직접 적어서, 호출 지점에서 짧고 정확한 오류를 받게 해 줍니다.</p>
+        <h3>요구사항을 이름으로 만들기</h3>
+        <div class="code-card" data-check="cpp-run"><div class="code-head"><span>concept 정의와 제약된 함수</span><span>C++20</span></div><pre><code>#include &lt;concepts&gt;
+#include &lt;cstdint&gt;
+
+// 더하기와 0으로 초기화가 가능한 타입
+template &lt;typename T&gt;
+concept Accumulable = requires(T a, T b) {
+    { a + b } -&gt; std::convertible_to&lt;T&gt;;
+    T{};
+};
+
+template &lt;Accumulable T&gt;
+T sum(const T* first, const T* last) {
+    T total{};
+    for (; first != last; ++first) total = total + *first;
+    return total;
+}
+
+int main() {
+    const std::int32_t values[] = {1, 2, 3, 4};
+    return sum(values, values + 4) == 10 ? 0 : 1;
+}</code></pre></div>
+        <p><code>requires</code> 표현식 안의 각 줄은 &quot;이 식이 유효해야 한다&quot;는 요구사항입니다. <code>{ a + b } -&gt; std::convertible_to&lt;T&gt;</code>는 식이 유효하고 그 결과를 <code>T</code>로 바꿀 수 있어야 한다는 뜻입니다. Concepts는 문법 요구사항만 검사하며, 덧셈이 결합법칙을 지키는지 같은 의미 요구사항은 여전히 문서와 테스트로 보장해야 합니다.</p>
+        <h3>세 가지 표기법</h3>
+        <div class="table-wrap"><table><thead><tr><th>표기</th><th>예</th><th>쓰임</th></tr></thead><tbody>
+          <tr><td>타입 제약</td><td><code>template &lt;std::integral T&gt;</code></td><td>가장 읽기 쉬운 기본 형태</td></tr>
+          <tr><td>requires 절</td><td><code>template &lt;class T&gt; requires std::integral&lt;T&gt;</code></td><td>여러 조건을 <code>&amp;&amp;</code>, <code>||</code>로 조합할 때</td></tr>
+          <tr><td>축약 함수 템플릿</td><td><code>void f(std::integral auto x)</code></td><td>짧은 함수, 매개변수 하나에 하나의 제약</td></tr>
+        </tbody></table></div>
+        <h3>오버로드를 요구사항으로 고르기</h3>
+        <p>제약이 더 구체적인 오버로드가 우선합니다. 표준 Concepts(<code>std::integral</code>, <code>std::floating_point</code>, <code>std::ranges::range</code> 등)를 조합하면 <code>enable_if</code> 없이 같은 효과를 얻습니다.</p>
+        <div class="code-card" data-check="cpp-run"><div class="code-head"><span>제약에 따른 오버로드 선택</span><span>C++20</span></div><pre><code>#include &lt;concepts&gt;
+#include &lt;string_view&gt;
+
+constexpr std::string_view kind(std::integral auto)       { return &quot;integral&quot;; }
+constexpr std::string_view kind(std::floating_point auto) { return &quot;floating&quot;; }
+constexpr std::string_view kind(auto)                     { return &quot;other&quot;; }
+
+static_assert(kind(1) == &quot;integral&quot;);
+static_assert(kind(1.5) == &quot;floating&quot;);
+static_assert(kind(&quot;text&quot;) == &quot;other&quot;);
+
+int main() {}</code></pre></div>
+        <div class="note"><strong>핵심</strong> 템플릿 인자의 요구사항이 있다면 주석 대신 Concept으로 적으세요. 오류 메시지가 짧아지고, 요구사항이 인터페이스의 일부가 됩니다.</div>
+      </section>
+      <section class="chapter searchable" id="compile-time">
+        <div class="chapter-head"><span class="chapter-no">16</span><div><p class="eyebrow">COMPILE-TIME EVALUATION</p><h2>컴파일 타임 계산</h2><p class="chapter-lead">constexpr, consteval, if constexpr는 계산과 분기를 컴파일 단계로 옮겨 실행 시간 비용과 오류 가능성을 줄입니다.</p></div></div>
+        <div class="table-wrap"><table><thead><tr><th>키워드</th><th>의미</th><th>언제 쓰는가</th></tr></thead><tbody>
+          <tr><td><code>constexpr</code> 함수</td><td>상수 식 안에서 호출되면 컴파일 타임에 평가될 수 <em>있음</em>. 실행 시간에도 호출 가능</td><td>테이블 생성, 단위 변환, 작은 수학 함수</td></tr>
+          <tr><td><code>consteval</code> 함수</td><td>호출이 <em>반드시</em> 컴파일 타임에 평가되어야 함 (immediate function)</td><td>컴파일 타임 검증, 문자열 리터럴 검사</td></tr>
+          <tr><td><code>constinit</code> 변수</td><td>정적 초기화가 컴파일 타임에 끝남을 보장. 상수일 필요는 없음</td><td>정적 초기화 순서 문제 방지</td></tr>
+          <tr><td><code>if constexpr</code></td><td>조건이 거짓인 분기는 템플릿 인스턴스화에서 버려짐</td><td>타입별로 다른 구현이 필요한 템플릿</td></tr>
+        </tbody></table></div>
+        <h3>계산을 컴파일 단계로 옮기기</h3>
+        <div class="code-card" data-check="cpp-run"><div class="code-head"><span>CRC-32 테이블을 컴파일 타임에 생성</span><span>C++20</span></div><pre><code>#include &lt;array&gt;
+#include &lt;cstdint&gt;
+#include &lt;string_view&gt;
+
+constexpr std::array&lt;std::uint32_t, 256&gt; make_crc_table() {
+    std::array&lt;std::uint32_t, 256&gt; table{};
+    for (std::uint32_t i = 0; i &lt; 256; ++i) {
+        std::uint32_t c = i;
+        for (int bit = 0; bit &lt; 8; ++bit)
+            c = (c &amp; 1) ? 0xEDB88320u ^ (c &gt;&gt; 1) : c &gt;&gt; 1;
+        table[i] = c;
+    }
+    return table;
+}
+
+constexpr auto crc_table = make_crc_table();
+
+constexpr std::uint32_t crc32(std::string_view data) {
+    std::uint32_t crc = 0xFFFFFFFFu;
+    for (unsigned char byte : data)
+        crc = crc_table[(crc ^ byte) &amp; 0xFF] ^ (crc &gt;&gt; 8);
+    return crc ^ 0xFFFFFFFFu;
+}
+
+// 잘 알려진 검사값: CRC-32(&quot;123456789&quot;) == 0xCBF43926
+static_assert(crc32(&quot;123456789&quot;) == 0xCBF43926u);
+
+int main() {}</code></pre></div>
+        <p><code>static_assert</code>가 통과했다는 것은 테이블 생성과 CRC 계산이 모두 컴파일러 안에서 실행되었고, 그 결과가 표준 검사값과 일치한다는 뜻입니다. 상수 평가 중에는 정의되지 않은 동작이 허용되지 않으므로, 범위 밖 접근이 있으면 컴파일 오류가 됩니다. 이 성질 덕분에 <code>constexpr</code> 테스트는 작은 UB 검사기 역할도 합니다.</p>
+        <h3>타입에 따라 분기하기</h3>
+        <div class="code-card" data-check="cpp-run"><div class="code-head"><span>if constexpr로 타입별 구현 선택</span><span>C++17</span></div><pre><code>#include &lt;string&gt;
+#include &lt;type_traits&gt;
+
+template &lt;typename T&gt;
+std::string describe(const T&amp; value) {
+    if constexpr (std::is_integral_v&lt;T&gt;) {
+        return &quot;int:&quot; + std::to_string(value);
+    } else if constexpr (std::is_convertible_v&lt;T, std::string&gt;) {
+        return &quot;text:&quot; + std::string(value);
+    } else {
+        static_assert(!sizeof(T), &quot;describe: unsupported type&quot;);
+    }
+}
+
+int main() {
+    return describe(42) == &quot;int:42&quot; &amp;&amp; describe(&quot;hi&quot;) == &quot;text:hi&quot; ? 0 : 1;
+}</code></pre></div>
+        <div class="note"><strong>주의</strong> 마지막 분기의 <code>static_assert(!sizeof(T), ...)</code>는 그 분기가 실제로 인스턴스화될 때만 실패합니다. 단순히 <code>static_assert(false)</code>를 쓰는 방식은 C++23(P2593) 이전 컴파일러에서 항상 실패할 수 있습니다.</div>
+      </section>
+      <section class="chapter searchable" id="vocabulary">
+        <div class="chapter-head"><span class="chapter-no">17</span><div><p class="eyebrow">VOCABULARY TYPES</p><h2>어휘 타입과 오류 표현</h2><p class="chapter-lead">optional, variant, expected, span, string_view는 &quot;값이 없을 수 있음&quot;, &quot;여러 타입 중 하나&quot;, &quot;실패할 수 있음&quot;, &quot;빌린 구간&quot;을 타입으로 말해 줍니다.</p></div></div>
+        <div class="table-wrap"><table><thead><tr><th>타입</th><th>표현하는 것</th><th>소유</th><th>표준</th></tr></thead><tbody>
+          <tr><td><code>std::optional&lt;T&gt;</code></td><td>값이 있거나 없음</td><td>값을 소유</td><td>C++17</td></tr>
+          <tr><td><code>std::variant&lt;A, B&gt;</code></td><td>정해진 타입 중 정확히 하나</td><td>값을 소유</td><td>C++17</td></tr>
+          <tr><td><code>std::expected&lt;T, E&gt;</code></td><td>성공 값 또는 오류 값</td><td>값을 소유</td><td>C++23</td></tr>
+          <tr><td><code>std::span&lt;T&gt;</code></td><td>연속 메모리 구간</td><td>빌림 (비소유)</td><td>C++20</td></tr>
+          <tr><td><code>std::string_view</code></td><td>문자 구간</td><td>빌림 (비소유)</td><td>C++17</td></tr>
+        </tbody></table></div>
+        <h3>expected로 실패를 반환값에 담기</h3>
+        <p>예외는 드물고 복구하기 어려운 실패에 어울립니다. 입력 파싱처럼 실패가 흔하고 호출자가 바로 처리해야 하는 경우에는 <code>std::expected</code>가 실패 가능성을 함수 시그니처에 드러냅니다.</p>
+        <div class="code-card" data-check="cpp-run"><div class="code-head"><span>포트 번호 파싱</span><span>C++23</span></div><pre><code>#include &lt;charconv&gt;
+#include &lt;cstdint&gt;
+#include &lt;expected&gt;
+#include &lt;string_view&gt;
+
+enum class ParseError { empty, not_a_number, out_of_range };
+
+std::expected&lt;std::uint16_t, ParseError&gt; parse_port(std::string_view text) {
+    if (text.empty()) return std::unexpected(ParseError::empty);
+    unsigned value = 0;
+    auto [end, ec] = std::from_chars(text.data(), text.data() + text.size(), value);
+    if (ec == std::errc::result_out_of_range || (ec == std::errc{} &amp;&amp; value &gt; 65535))
+        return std::unexpected(ParseError::out_of_range);
+    if (ec != std::errc{} || end != text.data() + text.size())
+        return std::unexpected(ParseError::not_a_number);
+    return static_cast&lt;std::uint16_t&gt;(value);
+}
+
+int main() {
+    bool ok = parse_port(&quot;8080&quot;) == 8080
+           &amp;&amp; parse_port(&quot;&quot;).error() == ParseError::empty
+           &amp;&amp; parse_port(&quot;80a&quot;).error() == ParseError::not_a_number
+           &amp;&amp; parse_port(&quot;70000&quot;).error() == ParseError::out_of_range;
+    return ok ? 0 : 1;
+}</code></pre></div>
+        <p><code>std::from_chars</code>는 로케일에 영향받지 않고 예외도 던지지 않으며, 어디까지 읽었는지(<code>end</code>)를 알려 줍니다. 끝까지 읽지 않았다면 뒤에 숫자가 아닌 문자가 있다는 뜻이므로 오류로 처리합니다.</p>
+        <h3>variant와 visit</h3>
+        <div class="code-card" data-check="cpp-run"><div class="code-head"><span>상태를 variant로 표현</span><span>C++20</span></div><pre><code>#include &lt;string&gt;
+#include &lt;variant&gt;
+
+struct Idle {};
+struct Connecting { int attempt; };
+struct Connected  { std::string peer; };
+
+using State = std::variant&lt;Idle, Connecting, Connected&gt;;
+
+template &lt;class... F&gt; struct overloaded : F... { using F::operator()...; };
+
+std::string label(const State&amp; s) {
+    return std::visit(overloaded{
+        [](const Idle&amp;)         { return std::string(&quot;idle&quot;); },
+        [](const Connecting&amp; c) { return &quot;try #&quot; + std::to_string(c.attempt); },
+        [](const Connected&amp; c)  { return &quot;peer &quot; + c.peer; },
+    }, s);
+}
+
+int main() {
+    return label(Connecting{2}) == &quot;try #2&quot; &amp;&amp; label(Connected{&quot;10.0.0.1&quot;}) == &quot;peer 10.0.0.1&quot; ? 0 : 1;
+}</code></pre></div>
+        <p><code>visit</code>에 넘긴 함수 묶음이 모든 대안을 처리하지 않으면 컴파일 오류가 납니다. 새 상태를 추가했을 때 처리하지 않은 곳을 컴파일러가 찾아 준다는 점이 <code>enum</code>과 <code>switch</code> 조합보다 강한 부분입니다.</p>
+        <h3>빌린 구간의 수명</h3>
+        <p><code>span</code>과 <code>string_view</code>는 포인터와 길이일 뿐이므로, 가리키는 원본보다 오래 살면 매달린 참조가 됩니다. 함수 매개변수로 받는 것은 안전한 기본 사용법이고, 멤버로 저장하거나 반환할 때는 원본의 수명을 반드시 확인합니다.</p>
+        <div class="code-card" data-check="cpp-run"><div class="code-head"><span>span으로 배열·vector를 같은 인터페이스로</span><span>C++20</span></div><pre><code>#include &lt;array&gt;
+#include &lt;span&gt;
+#include &lt;vector&gt;
+
+double mean(std::span&lt;const double&gt; samples) {
+    if (samples.empty()) return 0.0;
+    double sum = 0.0;
+    for (double x : samples) sum += x;
+    return sum / static_cast&lt;double&gt;(samples.size());
+}
+
+int main() {
+    std::vector&lt;double&gt; v{1.0, 2.0, 3.0};
+    std::array&lt;double, 2&gt; a{4.0, 6.0};
+    double c[] = {10.0};
+    return mean(v) == 2.0 &amp;&amp; mean(a) == 5.0 &amp;&amp; mean(c) == 10.0 ? 0 : 1;
+}</code></pre></div>
+        <div class="code-card" data-check="cpp-tu"><div class="code-head"><span>매달린 string_view (하지 말아야 할 예)</span><span>C++17</span></div><pre><code>#include &lt;string&gt;
+#include &lt;string_view&gt;
+
+std::string make_name() { return &quot;temporary&quot;; }
+
+void wrong() {
+    std::string_view name = make_name(); // 임시 string은 이 줄 끝에서 파괴됨
+    // name을 읽으면 정의되지 않은 동작
+    (void)name;
+}</code></pre></div>
+        <div class="note"><strong>핵심</strong> 소유가 필요하면 <code>std::string</code>·<code>std::vector</code>, 잠깐 읽기만 하면 <code>string_view</code>·<code>span</code>. 둘 사이의 선택이 곧 수명 설계입니다.</div>
+      </section>
+      <section class="chapter searchable" id="formatting">
+        <div class="chapter-head"><span class="chapter-no">18</span><div><p class="eyebrow">TEXT & FORMATTING</p><h2>텍스트와 포맷팅</h2><p class="chapter-lead">std::format은 printf의 간결함과 iostream의 타입 안전성을 함께 제공합니다.</p></div></div>
+        <p><code>printf</code>는 형식 문자열과 인자 타입이 맞지 않아도 컴파일되어 정의되지 않은 동작을 일으킬 수 있습니다. C++20의 <code>std::format</code>은 형식 문자열을 컴파일 타임에 검사하고, 사용자 타입에도 같은 문법을 확장할 수 있습니다. C++23의 <code>std::print</code>는 같은 형식으로 바로 출력합니다(GCC 14, Clang 18 + libc++ 17 이상에서 제공).</p>
+        <div class="code-card" data-check="cpp-run"><div class="code-head"><span>형식 지정자</span><span>C++20</span></div><pre><code>#include &lt;cassert&gt;
+#include &lt;format&gt;
+#include &lt;string&gt;
+
+int main() {
+    assert(std::format(&quot;{:&gt;8}|&quot;, &quot;id&quot;)       == &quot;      id|&quot;); // 오른쪽 정렬, 폭 8
+    assert(std::format(&quot;{:08.3f}&quot;, 3.14159)  == &quot;0003.142&quot;);  // 0 채움, 소수 3자리
+    assert(std::format(&quot;{:#x}&quot;, 255)         == &quot;0xff&quot;);      // 16진수 + 접두사
+    assert(std::format(&quot;{:b}&quot;, 10)           == &quot;1010&quot;);      // 2진수
+    assert(std::format(&quot;{1} {0}&quot;, &quot;a&quot;, &quot;b&quot;)  == &quot;b a&quot;);       // 위치 인자
+}</code></pre></div>
+        <h3>사용자 타입에 formatter 붙이기</h3>
+        <div class="code-card" data-check="cpp-run"><div class="code-head"><span>std::formatter 특수화</span><span>C++20</span></div><pre><code>#include &lt;format&gt;
+#include &lt;string&gt;
+
+struct Vec3 { double x, y, z; };
+
+template &lt;&gt;
+struct std::formatter&lt;Vec3&gt; : std::formatter&lt;double&gt; {
+    auto format(const Vec3&amp; v, std::format_context&amp; ctx) const {
+        auto out = std::format_to(ctx.out(), &quot;(&quot;);
+        ctx.advance_to(out);
+        out = std::formatter&lt;double&gt;::format(v.x, ctx);
+        out = std::format_to(out, &quot;, &quot;);
+        ctx.advance_to(out);
+        out = std::formatter&lt;double&gt;::format(v.y, ctx);
+        out = std::format_to(out, &quot;, &quot;);
+        ctx.advance_to(out);
+        out = std::formatter&lt;double&gt;::format(v.z, ctx);
+        return std::format_to(out, &quot;)&quot;);
+    }
+};
+
+int main() {
+    // double의 형식 지정자(.1f)를 그대로 재사용
+    return std::format(&quot;{:.1f}&quot;, Vec3{1, 2.25, -3}) == &quot;(1.0, 2.2, -3.0)&quot; ? 0 : 1;
+}</code></pre></div>
+        <p><code>std::formatter&lt;double&gt;</code>을 상속하면 <code>parse</code>를 다시 쓰지 않고 <code>.1f</code> 같은 지정자를 그대로 받습니다. 2.25가 2.2로 출력되는 것은 반올림 오류가 아니라, 2.25가 이진수로 정확히 표현되어 동점일 때 짝수 쪽으로 맞추는 규칙 때문입니다.</p>
+        <h3>숫자와 문자열 변환</h3>
+        <div class="table-wrap"><table><thead><tr><th>함수</th><th>로케일</th><th>예외</th><th>추천 용도</th></tr></thead><tbody>
+          <tr><td><code>std::to_chars</code> / <code>std::from_chars</code></td><td>무관</td><td>없음 (오류 코드)</td><td>직렬화, 파서, 성능이 중요한 경로</td></tr>
+          <tr><td><code>std::format</code></td><td>기본 무관 (<code>L</code> 지정 시 사용)</td><td>형식 오류 시 예외</td><td>사람이 읽는 출력, 로그</td></tr>
+          <tr><td><code>std::stoi</code> 계열</td><td>C 로케일 영향</td><td>실패 시 예외</td><td>간단한 스크립트성 코드</td></tr>
+        </tbody></table></div>
+        <div class="code-card" data-check="cpp-run"><div class="code-head"><span>to_chars는 가장 짧은 왕복 표현을 만든다</span><span>C++17</span></div><pre><code>#include &lt;charconv&gt;
+#include &lt;string_view&gt;
+
+int main() {
+    char buf[32];
+    auto [end, ec] = std::to_chars(buf, buf + sizeof buf, 0.1);
+    std::string_view text(buf, end - buf);
+    // 0.1을 다시 읽었을 때 같은 double이 되는 가장 짧은 문자열
+    return ec == std::errc{} &amp;&amp; text == &quot;0.1&quot; ? 0 : 1;
+}</code></pre></div>
+      </section>
+      <section class="chapter searchable" id="workflow">
+        <div class="chapter-head"><span class="chapter-no">19</span><div><p class="eyebrow">ENGINEERING WORKFLOW</p><h2>빌드·테스트·측정 워크플로</h2><p class="chapter-lead">코드가 맞다는 주장은 재현 가능한 빌드, 자동 테스트, 진단 도구와 측정으로 뒷받침합니다.</p></div></div>
+        <h3>최소 CMake 프로젝트</h3>
+        <p>타깃 단위로 표준·경고·의존성을 설정하면, 같은 설정이 라이브러리를 쓰는 다른 타깃으로 정확히 전파됩니다. 전역 <code>CMAKE_CXX_FLAGS</code>에 옵션을 쌓는 방식보다 범위가 분명합니다.</p>
+        <div class="code-card"><div class="code-head"><span>CMakeLists.txt</span><span>CMake 3.20+</span></div><pre><code>cmake_minimum_required(VERSION 3.20)
+project(packet_tools LANGUAGES CXX)
+
+add_library(packet src/packet.cpp)
+target_compile_features(packet PUBLIC cxx_std_23)
+target_include_directories(packet PUBLIC include)
+target_compile_options(packet PRIVATE
+    $&lt;$&lt;CXX_COMPILER_ID:GNU,Clang&gt;:-Wall -Wextra -Wpedantic -Wconversion&gt;)
+
+add_executable(packet_tests tests/packet_tests.cpp)
+target_link_libraries(packet_tests PRIVATE packet)
+
+enable_testing()
+add_test(NAME packet_tests COMMAND packet_tests)</code></pre></div>
+        <div class="code-card"><div class="code-head"><span>구성·빌드·테스트</span><span>Shell</span></div><pre><code>cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
+cmake --build build
+ctest --test-dir build --output-on-failure</code></pre></div>
+        <h3>Sanitizer 조합</h3>
+        <div class="table-wrap"><table><thead><tr><th>도구</th><th>찾는 문제</th><th>함께 쓸 수 있는가</th></tr></thead><tbody>
+          <tr><td>AddressSanitizer (<code>address</code>)</td><td>범위 밖 접근, use-after-free, double free, 누수(LSan)</td><td>UBSan과 함께 가능</td></tr>
+          <tr><td>UndefinedBehaviorSanitizer (<code>undefined</code>)</td><td>부호 있는 정수 오버플로, 잘못된 시프트, null 역참조 등 선택된 UB</td><td>ASan 또는 TSan과 함께 가능</td></tr>
+          <tr><td>ThreadSanitizer (<code>thread</code>)</td><td>데이터 레이스, 일부 교착 상태</td><td>ASan과 <em>함께 불가</em>, 별도 빌드</td></tr>
+          <tr><td>MemorySanitizer (<code>memory</code>, Clang)</td><td>초기화되지 않은 메모리 읽기</td><td>다른 sanitizer와 별도 빌드, 전체 의존성 계측 필요</td></tr>
+        </tbody></table></div>
+        <div class="code-card"><div class="code-head"><span>UBSan이 잡는 부호 있는 오버플로</span><span>C++20</span></div><pre><code>#include &lt;limits&gt;
+
+// -fsanitize=undefined로 빌드하면 실행 시점에 진단 메시지를 출력합니다.
+int next(int x) { return x + 1; }
+
+int main() {
+    volatile int big = std::numeric_limits&lt;int&gt;::max();
+    return next(big) &gt; 0; // big + 1은 정의되지 않은 동작
+}</code></pre></div>
+        <p>이 예제는 일부러 실패하는 코드이므로 자동 검사 대상에서 빠져 있습니다. <code>-fsanitize=undefined -fno-sanitize-recover=all</code>로 빌드하면 &quot;signed integer overflow&quot; 진단과 함께 비정상 종료합니다. 최적화된 빌드에서는 컴파일러가 &quot;오버플로는 일어나지 않는다&quot;고 가정하고 비교를 지워 버릴 수도 있습니다.</p>
+        <h3>측정할 때 지킬 것</h3>
+        <ul class="check-list">
+          <li>측정 대상과 같은 최적화 수준(<code>-O2</code> 등)과 같은 입력 크기로 잽니다.</li>
+          <li>결과를 쓰지 않는 계산은 컴파일러가 지울 수 있으므로, 결과를 관찰 가능한 곳에 남깁니다.</li>
+          <li>한 번이 아니라 여러 번 실행해 분포(중앙값, 편차)를 봅니다.</li>
+          <li>CPU 주파수 변화, 다른 프로세스, 캐시 상태 같은 조건을 기록합니다.</li>
+          <li>&quot;빨라졌다&quot;가 아니라 &quot;어떤 조건에서 몇 % 빨라졌다&quot;로 보고합니다.</li>
+        </ul>
+        <div class="callout end-callout"><strong>이 핸드북의 검증 방식</strong><p>이 페이지의 예제 중 <code>CI-CHECKED</code> 표시가 붙은 코드는 저장소의 <code>tools/check_examples.py</code>가 GitHub Actions에서 실제로 컴파일하고 AddressSanitizer·UBSan을 켠 채 실행합니다. 일부러 틀린 예제와 셸 명령은 표시가 없습니다.</p></div>
       </section>
 
       <footer class="doc-footer"><a href="../index.html">← Engineering Portfolio</a><span>TECHNICAL REFERENCE · C++20 / C++23</span><a href="#start">Back to top ↑</a></footer>

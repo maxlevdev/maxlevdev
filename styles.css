@@ -112,3 +112,26 @@ body.lang-en .hero-actions .button { letter-spacing: 0; }
   html { scroll-behavior: auto; }
   *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; }
 }
+/* Selected work + handbooks */
+.work,.handbooks{padding:110px 0 20px}
+.project-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.handbook-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.project-card,.handbook-card{display:flex;flex-direction:column;padding:26px 24px 24px;border:1px solid var(--line);background:#f7f5f0;transition:border-color .2s,transform .2s}
+.handbook-card:hover,.project-card:hover{border-color:var(--blue)}
+.handbook-card:hover{transform:translateY(-2px)}
+.project-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}
+.project-no{font-size:10px;letter-spacing:.13em;font-weight:700;color:var(--blue)}
+.project-badge{font-size:9px;letter-spacing:.08em;color:var(--muted);border:1px solid var(--line);padding:2px 7px}
+.project-badge.is-public{color:#3d6b52;border-color:#a9c3b2}
+.project-card h3,.handbook-card h3{font-family:var(--serif);font-weight:400;font-size:28px;letter-spacing:-.03em;line-height:1.15;margin:0 0 6px}
+.handbook-card h3{font-size:22px;margin-top:14px}
+.project-card h3 a:hover{color:var(--blue)}
+.project-kind{font-size:11px;letter-spacing:.04em;color:var(--blue);margin:0 0 14px;font-weight:650}
+.project-card p,.handbook-card p{font-size:13px;color:#5a5e57;line-height:1.75;margin:0 0 12px}
+.project-facts{margin:4px 0 6px;padding-left:16px;font-size:12px;color:#5a5e57;line-height:1.7}
+.project-facts li{margin:3px 0}
+.project-card .tag-list{margin-top:auto;padding-top:14px}
+.card-link{margin-top:auto;font-size:11px;letter-spacing:.06em;color:var(--blue)}
+@media(max-width:980px){.project-grid,.handbook-grid{grid-template-columns:1fr}.work,.handbooks{padding:80px 0 10px}}
+.project-grid-single{grid-template-columns:minmax(0,1fr)}
+.project-grid-single .project-card{max-width:760px}

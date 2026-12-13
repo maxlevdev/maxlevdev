@@ -7,6 +7,7 @@
   <title>Optimization & Debugging · Assembly Handbook</title>
   <link rel="icon" href="../../assets/mark.svg" type="image/svg+xml">
   <link rel="stylesheet" href="assembly.css">
+  <script defer src="../code-tools.js"></script>
 </head>
 <body>
   <header class="topbar">
@@ -45,7 +46,7 @@
     <section class="section" id="compiler">
       <p class="eyebrow">01 / COMPILER OUTPUT</p><h2>컴파일러가 생성한 어셈블리 읽기</h2>
       <p>C/C++ 코드를 어셈블리로 출력하면 소스 수준의 추상화가 어떤 명령어로 내려오는지 관찰할 수 있습니다. 이는 직접 작성한 어셈블리와 비교하고, 컴파일러가 어떤 최적화를 적용했는지 이해하는 가장 좋은 출발점입니다.</p>
-      <div class="code-card"><div class="code-head"><span>sum.c</span><span>C11</span></div><pre><code>long sum_values(const int *values, unsigned long count) {
+      <div class="code-card" data-check="c-tu"><div class="code-head"><span>sum.c</span><span>C11</span></div><pre><code>long sum_values(const int *values, unsigned long count) {
     long sum = 0;
 
     for (unsigned long i = 0; i &lt; count; ++i) {
@@ -233,7 +234,7 @@ gdb ./program</code></pre></div>
         <a href="https://sourceware.org/gdb/current/onlinedocs/gdb/" target="_blank" rel="noopener noreferrer">GDB User Manual</a>
       </div>
     </section>
-    <footer class="footer"><a href="index.html">← Assembly Handbook</a><span>INSPECT · DEBUG · MEASURE · VERIFY</span><a href="core-theory.html">Architecture Theory →</a></footer>
+    <footer class="footer"><a href="index.html">← Assembly Handbook</a><span>INSPECT · DEBUG · MEASURE · VERIFY</span><a href="labs.html">Lab: One Function, Three Assemblers →</a></footer>
   </main>
 </body>
 </html>

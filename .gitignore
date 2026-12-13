@@ -1,0 +1,4 @@
+*.o
+handbook/assembly/labs/sum/sum_x86
+handbook/assembly/labs/sum/sum_a64
+__pycache__/

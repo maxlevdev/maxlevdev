@@ -7,6 +7,7 @@
   <title>ABI & Toolchain · Assembly Handbook</title>
   <link rel="icon" href="../../assets/mark.svg" type="image/svg+xml">
   <link rel="stylesheet" href="assembly.css">
+  <script defer src="../code-tools.js"></script>
 </head>
 <body>
   <header class="topbar">
@@ -88,7 +89,7 @@
       <p>V0~V7과 V16~V31은 caller-saved입니다. V8~V15는 하위 64비트만 callee-saved이므로 상위 64비트까지 보존된다고 가정해서는 안 됩니다. X18은 플랫폼 ABI에 따라 예약되거나 caller-saved가 될 수 있습니다. 플랫폼 독립 코드라면 사용하지 않는 편이 안전합니다.</p>
       <h3>BL과 LR</h3>
       <p>AArch64의 BL 명령어는 복귀 주소를 X30(LR)에 기록합니다. 함수를 호출하는 함수가 기존 LR 값을 잃지 않으려면 스택이나 다른 보존 위치에 저장해야 합니다. 호출이 없는 leaf function은 LR을 저장하지 않고 RET로 복귀할 수 있습니다.</p>
-      <div class="code-card"><div class="code-head"><span>LR과 프레임 포인터 저장</span><span>AAPCS64 스타일</span></div><pre><code>function:
+      <div class="code-card" data-check="gas-a64"><div class="code-head"><span>LR과 프레임 포인터 저장</span><span>AAPCS64 스타일</span></div><pre><code>function:
     stp x29, x30, [sp, #-16]!
     mov x29, sp
 

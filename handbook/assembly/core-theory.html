@@ -7,6 +7,7 @@
   <title>Architecture Theory · Assembly Handbook</title>
   <link rel="icon" href="../../assets/mark.svg" type="image/svg+xml">
   <link rel="stylesheet" href="assembly.css">
+  <script defer src="../code-tools.js"></script>
 </head>
 <body>
   <header class="topbar">
@@ -190,9 +191,9 @@ address +0   +1   +2   +3
         <tr><td>AArch64</td><td>V0–V31 128-bit</td><td>AdvSIMD/NEON의 여러 원소 폭 뷰</td></tr>
         <tr><td>AArch64 확장</td><td>SVE / SVE2의 scalable vector</td><td>구현별 벡터 길이에 대응하는 벡터 처리</td></tr>
       </tbody></table></div>
-      <div class="code-card"><div class="code-head"><span>x86-64 SSE2 정수 벡터 연산</span><span>Assembly concept</span></div><pre><code>; XMM 레지스터의 4개 32-bit lane에 병렬 덧셈
+      <div class="code-card" data-check="nasm"><div class="code-head"><span>x86-64 SSE2 정수 벡터 연산</span><span>Assembly concept</span></div><pre><code>; XMM 레지스터의 4개 32-bit lane에 병렬 덧셈
 paddd xmm0, xmm1</code></pre></div>
-      <div class="code-card"><div class="code-head"><span>AArch64 AdvSIMD 정수 벡터 연산</span><span>Assembly concept</span></div><pre><code>// 4개의 32-bit lane을 병렬로 더함
+      <div class="code-card" data-check="gas-a64"><div class="code-head"><span>AArch64 AdvSIMD 정수 벡터 연산</span><span>Assembly concept</span></div><pre><code>// 4개의 32-bit lane을 병렬로 더함
 add v0.4s, v1.4s, v2.4s</code></pre></div>
       <p>SIMD는 모든 알고리즘을 자동으로 빠르게 만들지 않습니다. 데이터가 벡터화에 적합한지, 메모리 대역폭이 병목인지, 분기 때문에 lane 활용률이 낮아지는지 확인해야 합니다. 기본 벡터 명령의 존재와 실행 가능한 CPU 확장 기능은 별개의 문제이므로, 확장 ISA를 사용할 때는 런타임 기능 탐지와 대체 경로도 고려합니다.</p>
     </section>

@@ -7,6 +7,7 @@
   <title>GNU as x86-64 · Assembly Handbook</title>
   <link rel="icon" href="../../assets/mark.svg" type="image/svg+xml">
   <link rel="stylesheet" href="assembly.css">
+  <script defer src="../code-tools.js"></script>
 </head>
 <body>
   <header class="topbar">
@@ -46,7 +47,7 @@
         <tr><td>크기</td><td>명령어 접미사로 표시하는 경우가 많음</td><td>레지스터 또는 BYTE/WORD PTR 등으로 표시</td></tr>
         <tr><td>메모리 간접 참조</td><td><code>(%rax)</code></td><td><code>[rax]</code></td></tr>
       </tbody></table></div>
-      <div class="code-card"><div class="code-head"><span>동일한 연산 · AT&amp;T</span><span>GNU as 기본 표기</span></div><pre><code># RAX에 5를 더한다.
+      <div class="code-card" data-check="gas-x64"><div class="code-head"><span>동일한 연산 · AT&amp;T</span><span>GNU as 기본 표기</span></div><pre><code># RAX에 5를 더한다.
 addq $5, %rax
 
 # RBX가 가리키는 메모리의 32비트를 EAX에 읽는다.
@@ -54,7 +55,7 @@ movl (%rbx), %eax
 
 # RDI와 RSI를 더해 RAX에 주소 계산 결과를 만든다.
 leaq 8(%rdi,%rsi,4), %rax</code></pre></div>
-      <div class="code-card"><div class="code-head"><span>동일한 연산 · Intel 모드</span><span>.intel_syntax noprefix</span></div><pre><code>.intel_syntax noprefix
+      <div class="code-card" data-check="gas-x64"><div class="code-head"><span>동일한 연산 · Intel 모드</span><span>.intel_syntax noprefix</span></div><pre><code>.intel_syntax noprefix
 
 # RAX에 5를 더한다.
 add rax, 5
@@ -79,12 +80,12 @@ lea rax, [rdi + rsi*4 + 8]
         <tr><td>RAX + RCX × 4 + 16</td><td><code>16(%rax,%rcx,4)</code></td><td><code>[rax + rcx*4 + 16]</code></td></tr>
       </tbody></table></div>
       <p>AT&amp;T에서 주소식 괄호는 메모리를 통한 간접 접근을 뜻합니다. 반면 LEA는 주소식을 계산해 레지스터에 넣습니다. LEA를 메모리 읽기 명령처럼 해석하면 안 됩니다.</p>
-      <div class="code-card"><div class="code-head"><span>AT&amp;T · 배열 인덱스</span><span>GAS</span></div><pre><code># int32_t values[]; RDI = base, RSI = index
+      <div class="code-card" data-check="gas-x64"><div class="code-head"><span>AT&amp;T · 배열 인덱스</span><span>GAS</span></div><pre><code># int32_t values[]; RDI = base, RSI = index
 leaq (%rdi,%rsi,4), %rax
 movl (%rax), %eax</code></pre></div>
       <h3>RIP-relative 참조</h3>
       <p>x86-64의 GAS는 RIP 기준 상대 주소를 표현할 수 있습니다. Intel 문법에서는 <code>[rip + symbol]</code>, AT&amp;T에서는 <code>symbol(%rip)</code> 형태를 사용합니다. PIE/PIC 환경에서는 심벌의 주소와 실제 저장된 값을 혼동하지 말고 재배치 유형까지 확인해야 합니다.</p>
-      <div class="code-card"><div class="code-head"><span>레이블 주소와 메모리 값</span><span>Intel mode</span></div><pre><code>.intel_syntax noprefix
+      <div class="code-card" data-check="gas-x64"><div class="code-head"><span>레이블 주소와 메모리 값</span><span>Intel mode</span></div><pre><code>.intel_syntax noprefix
 
 lea rsi, [rip + message]       # message의 주소
 mov eax, DWORD PTR [rip + count] # count의 32비트 값</code></pre></div>
@@ -105,7 +106,7 @@ mov eax, DWORD PTR [rip + count] # count의 32비트 값</code></pre></div>
         <tr><td><code>.asciz</code></td><td>널 종료 문자열</td><td>문자열 뒤에 0 추가</td></tr>
         <tr><td><code>.p2align</code></td><td>2의 거듭제곱 단위 정렬</td><td><code>.p2align 4</code>는 16바이트 경계</td></tr>
       </tbody></table></div>
-      <div class="code-card"><div class="code-head"><span>데이터 섹션 예제</span><span>AT&amp;T / GAS</span></div><pre><code>.section .rodata
+      <div class="code-card" data-check="gas-x64"><div class="code-head"><span>데이터 섹션 예제</span><span>AT&amp;T / GAS</span></div><pre><code>.section .rodata
 message:
     .asciz "GNU assembler"
 
@@ -125,7 +126,7 @@ counter:
     <section class="section" id="function">
       <p class="eyebrow">04 / FUNCTION SYMBOLS</p><h2>외부에서 호출할 함수 작성</h2>
       <p>다른 오브젝트 파일에서 호출할 함수를 만들려면 심벌을 전역으로 공개하고, 함수 유형과 크기를 기록하는 것이 일반적입니다. 아래 예제는 System V AMD64 ABI를 사용하는 Linux 환경에서 두 정수 인자를 더하는 함수입니다.</p>
-      <div class="code-card"><div class="code-head"><span>add_pair.s · AT&amp;T</span><span>GNU as</span></div><pre><code>.text
+      <div class="code-card" data-check="gas-x64"><div class="code-head"><span>add_pair.s · AT&amp;T</span><span>GNU as</span></div><pre><code>.text
 .globl add_pair
 .type add_pair, @function
 
@@ -139,7 +140,7 @@ add_pair:
 
 .section .note.GNU-stack,"",@progbits</code></pre></div>
       <p>같은 함수의 Intel 표기는 다음과 같습니다. 파일의 시작에서 Intel 모드를 선언하거나, 필요한 구간에서 AT&amp;T 모드로 되돌릴 수 있습니다.</p>
-      <div class="code-card"><div class="code-head"><span>add_pair.s · Intel mode</span><span>GNU as</span></div><pre><code>.intel_syntax noprefix
+      <div class="code-card" data-check="gas-x64"><div class="code-head"><span>add_pair.s · Intel mode</span><span>GNU as</span></div><pre><code>.intel_syntax noprefix
 
 .text
 .globl add_pair
@@ -154,7 +155,7 @@ add_pair:
 
 .section .note.GNU-stack,"",@progbits</code></pre></div>
       <p>C++에서 이 심벌을 호출하려면 이름 장식 문제를 피하도록 C linkage를 사용할 수 있습니다.</p>
-      <div class="code-card"><div class="code-head"><span>호출 측 C++ 코드</span><span>개념 예제</span></div><pre><code>extern "C" long add_pair(long a, long b);
+      <div class="code-card" data-check="cpp-tu"><div class="code-head"><span>호출 측 C++ 코드</span><span>개념 예제</span></div><pre><code>extern "C" long add_pair(long a, long b);
 
 int main() {
     return static_cast&lt;int&gt;(add_pair(20, 22));
@@ -174,7 +175,7 @@ int main() {
         <tr><td>분기</td><td>JMP, JE, JNE, JL, JG, JB, JA</td><td>조건에 따라 실행 흐름 변경</td></tr>
         <tr><td>호출</td><td>CALL, RET</td><td>반환 주소를 이용한 함수 호출·복귀</td></tr>
       </tbody></table></div>
-      <div class="code-card"><div class="code-head"><span>루프 · AT&amp;T</span><span>GAS</span></div><pre><code># RDI가 0이 될 때까지 감소
+      <div class="code-card" data-check="gas-x64"><div class="code-head"><span>루프 · AT&amp;T</span><span>GAS</span></div><pre><code># RDI가 0이 될 때까지 감소
 .Lloop:
     testq %rdi, %rdi
     je .Ldone
@@ -191,7 +192,7 @@ int main() {
       <div class="code-card"><div class="code-head"><span>오브젝트 파일 생성</span><span>Shell</span></div><pre><code>as --64 -g -o add_pair.o add_pair.s
 
 # C 또는 C++ 호출 측과 함께 링크
-gcc -g main.c add_pair.o -o demo
+g++ -g main.cpp add_pair.o -o demo
 ./demo</code></pre></div>
       <p>컴파일러를 통해 어셈블 파일을 처리할 수도 있습니다. GCC/Clang은 파일 확장자와 옵션에 따라 어셈블러 단계를 호출하며, 빌드 환경에 따라 GNU as 또는 통합 어셈블러를 사용할 수 있습니다.</p>
       <div class="code-card"><div class="code-head"><span>디스어셈블·심벌·재배치 확인</span><span>Shell</span></div><pre><code>objdump -drwC -Mintel add_pair.o

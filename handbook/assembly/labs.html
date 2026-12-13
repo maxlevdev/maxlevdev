@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="하나의 C 함수를 NASM x86-64, GNU as x86-64, AArch64로 직접 구현하고 같은 테스트로 검증하는 어셈블리 실습.">
+  <title>Lab: 세 가지 문법으로 같은 함수 · Assembly Handbook</title>
+  <link rel="icon" href="../../assets/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assembly.css">
+  <script defer src="../code-tools.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="../../index.html"><span class="brand-mark">E.</span><span>MAXLEVDEV<br>ENGINEERING</span></a>
+    <div class="topbar-center"><span>08 / LAB</span><strong>One Function, Three Assemblers</strong></div>
+    <a class="top-link" href="index.html">Assembly 목차 ↗</a>
+  </header>
+  <main class="shell">
+    <section class="hero" id="start">
+      <div class="breadcrumb"><a href="index.html">ASSEMBLY HANDBOOK</a> / LAB / SUM_I32</div>
+      <p class="eyebrow">WRITE · LINK · TEST · COMPARE</p>
+      <h1>One function,<br><em>three assemblers.</em></h1>
+      <p class="lead">앞 장에서 본 문법을 실제로 써 보는 실습입니다. <code>int32_t</code> 배열의 합을 <code>int64_t</code>로 돌려주는 함수 하나를 NASM, GNU as(AT&amp;T), AArch64로 각각 작성하고, 같은 C 테스트로 기준 구현과 비교한 다음, 컴파일러가 만든 코드와 나란히 읽습니다.</p>
+      <div class="hero-meta"><span>TARGETS<b>x86-64 · AArch64</b></span><span>ABI<b>System V AMD64 · AAPCS64</b></span><span>VERIFIED<b>GitHub Actions + qemu-aarch64</b></span></div>
+      <div class="callout"><strong>파일 받기</strong><p>소스는 저장소의 <a href="labs/sum/Makefile"><code>handbook/assembly/labs/sum/</code></a> 폴더에 있습니다. x86-64 Linux에서는 <code>make test</code>, AArch64 교차 환경에서는 <code>make test-a64</code>로 실행합니다. 이 페이지의 코드 블록은 그 파일과 글자 하나까지 같은지 CI가 확인합니다.</p></div>
+    </section>
+
+    <section class="contents">
+      <h2>목차</h2>
+      <div class="toc-grid">
+        <a class="toc-card" href="#spec"><span>01</span><strong>명세</strong><p>함수 시그니처, 레지스터 배치, 함정</p></a>
+        <a class="toc-card" href="#nasm"><span>02</span><strong>NASM x86-64</strong><p>movsxd로 부호 확장</p></a>
+        <a class="toc-card" href="#gas"><span>03</span><strong>GNU as x86-64</strong><p>같은 기계어, AT&amp;T 표기</p></a>
+        <a class="toc-card" href="#a64"><span>04</span><strong>AArch64</strong><p>ldrsw와 post-index 주소</p></a>
+        <a class="toc-card" href="#test"><span>05</span><strong>테스트와 빌드</strong><p>C 기준 구현과 비교, qemu로 실행</p></a>
+        <a class="toc-card" href="#compare"><span>06</span><strong>컴파일러와 비교</strong><p>-O1 출력, -O3 벡터화</p></a>
+      </div>
+    </section>
+
+    <section class="section" id="spec">
+      <p class="eyebrow">01 / SPECIFICATION</p><h2>무엇을 만드는가</h2>
+      <div class="code-card"><div class="code-head"><span>명세</span><span>C11</span></div><pre><code>#include &lt;stddef.h&gt;
+#include &lt;stdint.h&gt;
+
+// values[0..count) 의 합. count == 0 이면 0.
+int64_t sum_i32(const int32_t *values, size_t count);</code></pre></div>
+      <div class="table-wrap"><table>
+        <thead><tr><th>항목</th><th>x86-64 (System V)</th><th>AArch64 (AAPCS64)</th></tr></thead>
+        <tbody>
+          <tr><td><code>values</code></td><td><code>rdi</code></td><td><code>x0</code></td></tr>
+          <tr><td><code>count</code></td><td><code>rsi</code></td><td><code>x1</code></td></tr>
+          <tr><td>반환값</td><td><code>rax</code></td><td><code>x0</code></td></tr>
+          <tr><td>자유롭게 쓸 수 있는 임시 레지스터</td><td><code>rdx</code>, <code>rcx</code>, <code>r8</code>–<code>r11</code> 등</td><td><code>x2</code>–<code>x15</code> 등</td></tr>
+        </tbody>
+      </table></div>
+      <div class="note"><strong>함정: 부호 확장</strong><p>32비트 값을 64비트 합에 더하려면 부호를 유지한 채 넓혀야 합니다. x86-64에서 <code>mov edx, [rdi]</code>는 상위 32비트를 <em>0으로</em> 채우므로 −1이 4294967295가 됩니다. 이 실습의 테스트는 실제로 그런 잘못된 구현을 잡아냅니다.</p></div>
+    </section>
+
+    <section class="section" id="nasm">
+      <p class="eyebrow">02 / NASM · X86-64</p><h2>NASM 구현</h2>
+      <div class="code-card" data-check="lab" data-file="labs/sum/sum_nasm.asm"><div class="code-head"><span>sum_nasm.asm</span><span>NASM · ELF64</span></div><pre><code>; int64_t sum_i32_nasm(const int32_t *values, size_t count)
+; System V AMD64: RDI = values, RSI = count, return = RAX
+bits 64
+default rel
+
+section .text
+global sum_i32_nasm
+
+sum_i32_nasm:
+    xor     eax, eax            ; RAX = 0 (32비트 쓰기는 상위 32비트를 0으로)
+    test    rsi, rsi
+    jz      .done               ; count == 0
+.loop:
+    movsxd  rdx, dword [rdi]    ; int32를 int64로 부호 확장
+    add     rax, rdx
+    add     rdi, 4              ; 다음 원소
+    dec     rsi
+    jnz     .loop
+.done:
+    ret
+
+section .note.GNU-stack noalloc noexec nowrite progbits</code></pre></div>
+      <p><code>xor eax, eax</code>는 RAX 전체를 0으로 만드는 관용구입니다. 32비트 레지스터에 쓰면 상위 32비트가 자동으로 0이 되기 때문에, <code>xor rax, rax</code>보다 인코딩이 짧습니다. 루프는 카운터를 1씩 줄이고 <code>dec</code>가 설정한 ZF로 바로 분기합니다.</p>
+    </section>
+
+    <section class="section" id="gas">
+      <p class="eyebrow">03 / GNU AS · X86-64</p><h2>GNU as 구현 (AT&amp;T)</h2>
+      <div class="code-card" data-check="lab" data-file="labs/sum/sum_gas.s"><div class="code-head"><span>sum_gas.s</span><span>GNU as · AT&amp;T</span></div><pre><code># int64_t sum_i32_gas(const int32_t *values, size_t count)
+# System V AMD64: %rdi = values, %rsi = count, return = %rax
+    .text
+    .globl  sum_i32_gas
+    .type   sum_i32_gas, @function
+sum_i32_gas:
+    xorl    %eax, %eax          # %rax = 0
+    testq   %rsi, %rsi
+    jz      .Ldone
+.Lloop:
+    movslq  (%rdi), %rdx        # int32 -&gt; int64 부호 확장 (NASM의 movsxd)
+    addq    %rdx, %rax
+    addq    $4, %rdi
+    decq    %rsi
+    jnz     .Lloop
+.Ldone:
+    ret
+    .size   sum_i32_gas, .-sum_i32_gas
+
+    .section .note.GNU-stack,&quot;&quot;,@progbits</code></pre></div>
+      <div class="table-wrap"><table>
+        <thead><tr><th>의미</th><th>NASM (Intel)</th><th>GNU as (AT&amp;T)</th></tr></thead>
+        <tbody>
+          <tr><td>32→64 부호 확장 로드</td><td><code>movsxd rdx, dword [rdi]</code></td><td><code>movslq (%rdi), %rdx</code></td></tr>
+          <tr><td>즉시값 더하기</td><td><code>add rdi, 4</code></td><td><code>addq $4, %rdi</code></td></tr>
+          <tr><td>로컬 레이블</td><td><code>.loop</code> (앞 전역 레이블에 소속)</td><td><code>.Lloop</code> (심벌 테이블에 남지 않음)</td></tr>
+        </tbody>
+      </table></div>
+      <p>두 파일은 표기만 다를 뿐 같은 기계어를 만듭니다. <code>objdump -d -Mintel</code>로 두 오브젝트를 디스어셈블해 바이트를 비교해 보세요.</p>
+    </section>
+
+    <section class="section" id="a64">
+      <p class="eyebrow">04 / GNU AS · AARCH64</p><h2>AArch64 구현</h2>
+      <div class="code-card" data-check="lab" data-file="labs/sum/sum_a64.s"><div class="code-head"><span>sum_a64.s</span><span>GNU as · A64</span></div><pre><code>// int64_t sum_i32_a64(const int32_t *values, size_t count)
+// AAPCS64: x0 = values, x1 = count, return = x0
+    .text
+    .global sum_i32_a64
+    .type   sum_i32_a64, %function
+sum_i32_a64:
+    mov     x2, xzr             // sum = 0
+    cbz     x1, 2f              // count == 0
+1:
+    ldrsw   x3, [x0], #4        // int32 로드 + 부호 확장, x0 += 4
+    add     x2, x2, x3
+    subs    x1, x1, #1
+    b.ne    1b
+2:
+    mov     x0, x2
+    ret
+    .size   sum_i32_a64, .-sum_i32_a64
+
+    .section .note.GNU-stack,&quot;&quot;,%progbits</code></pre></div>
+      <p><code>ldrsw x3, [x0], #4</code> 한 명령이 로드, 부호 확장, 포인터 증가를 모두 합니다(post-index 주소 지정). <code>1:</code>과 <code>2:</code>는 숫자 로컬 레이블이며, <code>1b</code>는 &quot;뒤쪽(backward)의 가장 가까운 1&quot;, <code>2f</code>는 &quot;앞쪽(forward)의 2&quot;입니다. <code>subs</code>는 뺄셈과 함께 플래그를 갱신하므로 따로 <code>cmp</code>가 필요 없습니다.</p>
+    </section>
+
+    <section class="section" id="test">
+      <p class="eyebrow">05 / TEST &amp; BUILD</p><h2>테스트와 빌드</h2>
+      <p>테스트는 고정 시드로 만든 10,000개의 정수(<code>INT32_MIN</code>, <code>INT32_MAX</code> 포함)에 대해 길이 0, 1, 2, 3, 7, 64, 1000, 10000에서 어셈블리 구현과 C 기준 구현의 결과를 비교합니다.</p>
+      <div class="code-card" data-check="lab" data-file="labs/sum/test.c"><div class="code-head"><span>test.c</span><span>C11</span></div><pre><code>// 어셈블리 구현을 C 기준 구현과 비교하는 테스트
+#include &lt;stddef.h&gt;
+#include &lt;stdint.h&gt;
+#include &lt;stdio.h&gt;
+
+typedef int64_t (*sum_fn)(const int32_t *, size_t);
+
+static int64_t sum_i32_ref(const int32_t *values, size_t count) {
+    int64_t sum = 0;
+    for (size_t i = 0; i &lt; count; ++i) sum += values[i];
+    return sum;
+}
+
+#if defined(__x86_64__)
+int64_t sum_i32_nasm(const int32_t *, size_t);
+int64_t sum_i32_gas(const int32_t *, size_t);
+static const sum_fn impls[] = {sum_i32_nasm, sum_i32_gas};
+static const char *const names[] = {&quot;nasm x86-64&quot;, &quot;gas x86-64&quot;};
+#elif defined(__aarch64__)
+int64_t sum_i32_a64(const int32_t *, size_t);
+static const sum_fn impls[] = {sum_i32_a64};
+static const char *const names[] = {&quot;gas aarch64&quot;};
+#else
+#error &quot;x86-64 또는 AArch64에서 빌드하세요&quot;
+#endif
+
+enum { N = 10000 };
+static int32_t data[N];
+
+int main(void) {
+    // 고정 시드 LCG: 실행할 때마다 같은 입력
+    uint32_t state = 12345u;
+    for (size_t i = 0; i &lt; N; ++i) {
+        state = state * 1664525u + 1013904223u;
+        data[i] = (int32_t)state;          // 음수와 양수가 섞임
+    }
+    data[0] = INT32_MIN;
+    data[1] = INT32_MAX;
+
+    const size_t sizes[] = {0, 1, 2, 3, 7, 64, 1000, N};
+    int failures = 0;
+    for (size_t f = 0; f &lt; sizeof impls / sizeof impls[0]; ++f) {
+        const int before = failures;
+        for (size_t s = 0; s &lt; sizeof sizes / sizeof sizes[0]; ++s) {
+            int64_t want = sum_i32_ref(data, sizes[s]);
+            int64_t got = impls[f](data, sizes[s]);
+            if (got != want) {
+                printf(&quot;FAIL %s n=%zu: got %lld, want %lld\n&quot;, names[f], sizes[s],
+                       (long long)got, (long long)want);
+                ++failures;
+            }
+        }
+        printf(&quot;%s: %s\n&quot;, names[f], failures != before ? &quot;mismatch&quot; : &quot;ok&quot;);
+    }
+    return failures != 0;
+}</code></pre></div>
+      <div class="code-card" data-check="lab" data-file="labs/sum/Makefile"><div class="code-head"><span>Makefile</span><span>GNU make</span></div><pre><code># x86-64 Linux:  make test
+# AArch64 교차:  make test-a64   (aarch64-linux-gnu-gcc, qemu-aarch64 필요)
+CC      ?= gcc
+CFLAGS  ?= -std=c11 -O2 -Wall -Wextra -g
+A64_CC  ?= aarch64-linux-gnu-gcc
+QEMU    ?= qemu-aarch64
+
+test: sum_x86
+	./sum_x86
+
+sum_x86: test.c sum_nasm.o sum_gas.o
+	$(CC) $(CFLAGS) -o $@ $^
+
+sum_nasm.o: sum_nasm.asm
+	nasm -f elf64 -g -F dwarf $&lt; -o $@
+
+sum_gas.o: sum_gas.s
+	as --64 -g $&lt; -o $@
+
+test-a64: sum_a64
+	$(QEMU) -L /usr/aarch64-linux-gnu ./sum_a64
+
+sum_a64: test.c sum_a64.s
+	$(A64_CC) $(CFLAGS) -o $@ $^
+
+clean:
+	rm -f *.o sum_x86 sum_a64
+
+.PHONY: test test-a64 clean</code></pre></div>
+      <div class="code-card"><div class="code-head"><span>실행 결과</span><span>Ubuntu 24.04 · x86-64</span></div><pre><code>$ make test
+./sum_x86
+nasm x86-64: ok
+gas x86-64: ok
+
+$ make test-a64
+qemu-aarch64 -L /usr/aarch64-linux-gnu ./sum_a64
+gas aarch64: ok</code></pre></div>
+    </section>
+
+    <section class="section" id="compare">
+      <p class="eyebrow">06 / COMPARE WITH THE COMPILER</p><h2>컴파일러가 쓴 코드와 비교</h2>
+      <p>아래는 같은 C 함수를 GCC 13.3이 <code>-O1</code>로 컴파일한 결과에서 지시어를 뺀 것입니다. 직접 쓴 코드와 거의 같지만, 카운터를 줄이는 대신 <em>끝 주소를 미리 계산하고 포인터를 비교</em>합니다. 루프 안에서 레지스터 하나를 덜 바꾸는 방식입니다.</p>
+      <div class="code-card"><div class="code-head"><span>gcc -O1 -masm=intel</span><span>x86-64 · GCC 13.3</span></div><pre><code>sum_i32_ref:
+	test	rsi, rsi
+	je	.L4
+	mov	rax, rdi
+	lea	rsi, [rdi+rsi*4]      ; 끝 주소를 미리 계산
+	mov	edx, 0
+.L3:
+	movsx	rcx, DWORD PTR [rax]  ; GAS Intel 표기의 movsxd
+	add	rdx, rcx
+	add	rax, 4
+	cmp	rax, rsi              ; 카운터 대신 포인터를 비교
+	jne	.L3
+.L1:
+	mov	rax, rdx
+	ret
+.L4:
+	mov	edx, 0
+	jmp	.L1</code></pre></div>
+      <div class="code-card"><div class="code-head"><span>aarch64-linux-gnu-gcc -O1</span><span>AArch64 · GCC 13.3</span></div><pre><code>sum_i32_ref:
+	cbz	x1, .L4
+	mov	x2, x0
+	add	x3, x0, x1, lsl 2     // 끝 주소 = values + count*4
+	mov	x0, 0
+.L3:
+	ldrsw	x1, [x2], 4           // 손으로 쓴 것과 같은 post-index 로드
+	add	x0, x0, x1
+	cmp	x2, x3
+	bne	.L3
+.L1:
+	ret
+.L4:
+	mov	x0, 0
+	b	.L1</code></pre></div>
+      <h3>-O3에서는 무엇이 바뀌나</h3>
+      <p><code>-O3</code>에서 GCC는 루프를 SSE2로 벡터화합니다. 기본 x86-64 대상에는 32→64 부호 확장 벡터 명령(<code>pmovsxdq</code>, SSE4.1)이 없기 때문에, <code>pcmpgtd</code>로 각 원소의 부호 마스크를 만든 뒤 <code>punpckldq</code>/<code>punpckhdq</code>로 값과 마스크를 엮어 64비트 lane을 만들고 <code>paddq</code>로 더합니다. <code>-march=x86-64-v2</code> 이상을 주면 <code>pmovsxdq</code>를 쓰는 더 짧은 코드가 나옵니다. 실제로 빨라지는지는 입력 크기와 CPU에 따라 다르므로 측정으로 확인합니다.</p>
+      <div class="code-card"><div class="code-head"><span>직접 확인하기</span><span>Shell</span></div><pre><code>gcc -O3 -S -masm=intel ref.c -o - | grep -E &#x27;pcmpgtd|punpck|paddq&#x27;
+gcc -O3 -march=x86-64-v2 -S -masm=intel ref.c -o - | grep -E &#x27;pmovsx|paddq&#x27;</code></pre></div>
+      <div class="note"><strong>연습 문제</strong><p>1) 루프를 두 번 펼쳐(unroll) 한 번에 두 원소를 더해 보세요. 길이가 홀수일 때도 테스트가 통과해야 합니다. 2) AArch64에서 <code>ld1</code>과 <code>saddw</code>로 4개씩 더하는 NEON 버전을 써 보세요. 3) 각 버전을 1천만 개 원소로 측정하고, 조건과 결과를 함께 기록하세요.</p></div>
+    </section>
+
+    <footer class="footer"><a href="optimization-debugging.html">← Optimization &amp; Debugging</a><span>WRITE · LINK · TEST · COMPARE</span><a href="index.html">Assembly Handbook →</a></footer>
+  </main>
+</body>
+</html>
