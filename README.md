@@ -7,6 +7,8 @@
 <p><strong>I build things from the bottom up, then check whether they actually work.</strong></p>
 
 <p>
+  <a href="https://github.com/maxlevdev/UKern">UKern</a> ·
+  <a href="https://github.com/maxlevdev/memoriation">memoriation</a> ·
   <a href="https://github.com/maxlevdev/ACC">ACC</a> ·
   <a href="https://maxlevdev.github.io/maxlevdev/">Portfolio</a> ·
   <a href="https://maxlevdev.github.io/maxlevdev/handbook/">C++ Handbook</a> ·
@@ -34,6 +36,28 @@ I keep what is built separate from what is planned, and check results with tests
 </details>
 
 ## Featured
+
+### 🧬 [UKern](https://github.com/maxlevdev/UKern) — x86-64 microkernel from scratch
+
+A research microkernel that boots through Multiboot2 into long mode and runs a Ring 3 ELF64 program with **no libc and no dependencies**.
+
+- Four-level paging with private per-process address spaces, W^X/NX, guarded kernel stacks and CR3-aware preemptive scheduling
+- Typed capabilities with generation handles, rights attenuation and lineage revocation; synchronous IPC through a `0xF0` syscall gate
+- ACPI/MADT discovery, xAPIC/x2APIC and IOAPIC with a PIC/PIT fallback; bounded ELF64 loader and read-only CPIO initramfs as a boot module
+- Self-tests boot in QEMU under xAPIC, x2APIC and legacy PIC profiles; known limits are listed in the README
+
+`C` `x86-64 Assembly` `QEMU`
+
+### 🗄️ [memoriation](https://github.com/maxlevdev/memoriation) — in-memory data server in C++20
+
+A RESP2-compatible key-value server (a useful subset of Redis commands) with **interchangeable epoll and io_uring backends** and no third-party dependencies.
+
+- Strings, keys with expiry, lists, hashes and sorted sets (skip list with spans for O(log n) rank)
+- Single-threaded ownership model with a bounded per-client command quantum, a fair deferred-input queue and output backpressure
+- Crash-safe snapshots: CRC-32, `fsync`, atomic rename and a forked copy-on-write `BGSAVE`
+- Unit and socket-level integration tests on GCC and Clang in CI, plus AddressSanitizer and UBSan
+
+`C++20` `epoll` `io_uring`
 
 ### 🔧 [ACC](https://github.com/maxlevdev/ACC) — AI-assisted C/C++ build system
 
