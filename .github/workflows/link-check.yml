@@ -1,0 +1,28 @@
+name: link-check
+
+# Checks internal links, anchors and images in README.md and the portfolio pages.
+# There is no path filter: any moved or deleted file can break a link, and the
+# check takes seconds.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: link-check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test the link checker
+        run: python3 tools/test_check_links.py
+      - name: Check links and images
+        run: python3 tools/check_links.py
